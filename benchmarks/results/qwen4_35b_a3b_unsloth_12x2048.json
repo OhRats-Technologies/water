@@ -1,0 +1,65 @@
+{
+ "model": "Qwen4-35B-A3B",
+ "text": "12 pieces of 2048 tokens spread evenly over WikiText-2 test, the second half of each: 12,276 predictions",
+ "method": "packed weights decoded and run in the original's transformers code in BF16. Sizes without the n-gram table. Unsloth tensors at 8 bits or more are left original. The standard error is over pieces.",
+ "packs": {
+  "ours m2.0d4.0": {
+   "gb": 10.172,
+   "kl": 0.2828,
+   "kl_standard_error": 0.0152,
+   "top1": 78.4
+  },
+  "ours m3.0d4.0": {
+   "gb": 14.198,
+   "kl": 0.1262,
+   "kl_standard_error": 0.0059,
+   "top1": 84.49
+  },
+  "UD-IQ1_S": {
+   "gb": 9.752,
+   "kl": 0.2751,
+   "kl_standard_error": 0.0124,
+   "top1": 79.15
+  },
+  "UD-IQ1_M": {
+   "gb": 10.826,
+   "kl": 0.2198,
+   "kl_standard_error": 0.0117,
+   "top1": 81.22
+  },
+  "UD-IQ2_S": {
+   "gb": 14.02,
+   "kl": 0.1187,
+   "kl_standard_error": 0.0056,
+   "top1": 86.27
+  }
+ },
+ "only_the_experts_replaced": {
+  "ours m2.0": {
+   "kl": 0.264,
+   "kl_standard_error": 0.0149
+  },
+  "UD-IQ1_S": {
+   "kl": 0.3894,
+   "kl_standard_error": 0.0177
+  }
+ },
+ "paired_ours_minus_theirs": {
+  "m2.0d4.0, UD-IQ1_S": {
+   "kl": 0.0076,
+   "se": 0.005
+  },
+  "m2.0d4.0, UD-IQ1_M": {
+   "kl": 0.0629,
+   "se": 0.0057
+  },
+  "m3.0d4.0, UD-IQ2_S": {
+   "kl": 0.0075,
+   "se": 0.0028
+  },
+  "experts only, UD-IQ1_S": {
+   "kl": -0.1254,
+   "se": 0.0071
+  }
+ }
+}
