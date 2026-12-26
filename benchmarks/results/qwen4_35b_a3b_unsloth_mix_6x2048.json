@@ -1,0 +1,275 @@
+{
+ "model": "Qwen4-35B-A3B",
+ "text": "6 pieces of 2048 tokens spread evenly over WikiText-2 test, the second half of each",
+ "method": "The original in BF16 with our 2-bit experts (m2.0d4.0), plus one group of tensors at a time from Unsloth's UD-IQ1_S. 'their rest alone' keeps the original experts.",
+ "groups": {
+  "our experts alone": {
+   "kl": 0.2808,
+   "se over pieces": 0.0114,
+   "median": 0.1112,
+   "top1": 79.77,
+   "pieces": [
+    0.29,
+    0.269,
+    0.333,
+    0.274,
+    0.256,
+    0.264
+   ]
+  },
+  "+ all of their rest": {
+   "kl": 0.2505,
+   "se over pieces": 0.0059,
+   "median": 0.1107,
+   "top1": 80.12,
+   "pieces": [
+    0.234,
+    0.256,
+    0.266,
+    0.264,
+    0.233,
+    0.25
+   ]
+  },
+  "+ their embedding": {
+   "kl": 0.2817,
+   "se over pieces": 0.0113,
+   "median": 0.1109,
+   "top1": 79.05,
+   "pieces": [
+    0.291,
+    0.27,
+    0.333,
+    0.275,
+    0.259,
+    0.261
+   ]
+  },
+  "+ their head": {
+   "kl": 0.2859,
+   "se over pieces": 0.0119,
+   "median": 0.1192,
+   "top1": 79.33,
+   "pieces": [
+    0.296,
+    0.271,
+    0.34,
+    0.278,
+    0.259,
+    0.271
+   ]
+  },
+  "+ their linear attention": {
+   "kl": 0.2419,
+   "se over pieces": 0.0076,
+   "median": 0.102,
+   "top1": 80.25,
+   "pieces": [
+    0.234,
+    0.243,
+    0.274,
+    0.249,
+    0.219,
+    0.233
+   ]
+  },
+  "+ their attention": {
+   "kl": 0.2626,
+   "se over pieces": 0.0097,
+   "median": 0.1006,
+   "top1": 80.03,
+   "pieces": [
+    0.273,
+    0.256,
+    0.303,
+    0.262,
+    0.237,
+    0.244
+   ]
+  },
+  "+ their shared experts": {
+   "kl": 0.268,
+   "se over pieces": 0.0104,
+   "median": 0.1048,
+   "top1": 79.8,
+   "pieces": [
+    0.276,
+    0.261,
+    0.313,
+    0.268,
+    0.239,
+    0.251
+   ]
+  },
+  "+ their hyper connections": {
+   "kl": 0.2496,
+   "se over pieces": 0.0077,
+   "median": 0.1015,
+   "top1": 80.73,
+   "pieces": [
+    0.246,
+    0.252,
+    0.281,
+    0.253,
+    0.223,
+    0.244
+   ]
+  },
+  "their rest alone": {
+   "kl": 0.1117,
+   "se over pieces": 0.004,
+   "median": 0.0495,
+   "top1": 86.49,
+   "pieces": [
+    0.102,
+    0.106,
+    0.118,
+    0.109,
+    0.108,
+    0.128
+   ]
+  }
+ },
+ "linear_attention_taken_apart": {
+  "our experts alone": {
+   "kl": 0.2808,
+   "se over pieces": 0.0114,
+   "median": 0.1112,
+   "top1": 79.77,
+   "pieces": [
+    0.29,
+    0.269,
+    0.333,
+    0.274,
+    0.256,
+    0.264
+   ]
+  },
+  "+ their linear attention": {
+   "kl": 0.2419,
+   "se over pieces": 0.0076,
+   "median": 0.102,
+   "top1": 80.25,
+   "pieces": [
+    0.234,
+    0.243,
+    0.274,
+    0.249,
+    0.219,
+    0.233
+   ]
+  },
+  "+ their change reversed": {
+   "kl": 0.5393,
+   "se over pieces": 0.0302,
+   "median": 0.2103,
+   "top1": 74.52,
+   "pieces": [
+    0.519,
+    0.487,
+    0.673,
+    0.462,
+    0.558,
+    0.537
+   ]
+  },
+  "+ their row strengths only": {
+   "kl": 0.2778,
+   "se over pieces": 0.0106,
+   "median": 0.1086,
+   "top1": 79.57,
+   "pieces": [
+    0.284,
+    0.271,
+    0.324,
+    0.276,
+    0.248,
+    0.264
+   ]
+  },
+  "+ their change without strengths": {
+   "kl": 0.2444,
+   "se over pieces": 0.0083,
+   "median": 0.1038,
+   "top1": 80.11,
+   "pieces": [
+    0.235,
+    0.247,
+    0.277,
+    0.254,
+    0.217,
+    0.236
+   ]
+  },
+  "+ our linear attention": {
+   "kl": 0.2913,
+   "se over pieces": 0.0105,
+   "median": 0.116,
+   "top1": 79.47,
+   "pieces": [
+    0.309,
+    0.286,
+    0.335,
+    0.275,
+    0.267,
+    0.276
+   ]
+  },
+  "+ their q and k": {
+   "kl": 0.2767,
+   "se over pieces": 0.012,
+   "median": 0.1091,
+   "top1": 79.6,
+   "pieces": [
+    0.287,
+    0.263,
+    0.328,
+    0.277,
+    0.245,
+    0.259
+   ]
+  },
+  "+ their v": {
+   "kl": 0.2676,
+   "se over pieces": 0.0112,
+   "median": 0.107,
+   "top1": 79.52,
+   "pieces": [
+    0.277,
+    0.258,
+    0.315,
+    0.272,
+    0.239,
+    0.245
+   ]
+  },
+  "+ their z": {
+   "kl": 0.2774,
+   "se over pieces": 0.0116,
+   "median": 0.11,
+   "top1": 79.42,
+   "pieces": [
+    0.29,
+    0.265,
+    0.327,
+    0.276,
+    0.246,
+    0.261
+   ]
+  },
+  "+ their out": {
+   "kl": 0.2454,
+   "se over pieces": 0.0091,
+   "median": 0.1001,
+   "top1": 80.25,
+   "pieces": [
+    0.241,
+    0.251,
+    0.282,
+    0.249,
+    0.215,
+    0.234
+   ]
+  }
+ }
+}
