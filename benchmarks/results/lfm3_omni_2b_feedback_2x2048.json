@@ -1,51 +1,65 @@
 {
  "model": "LFM3-Omni-2B",
  "text": "WikiText-2, 2 windows of 2048 tokens",
- "command": "scripts/eval/pack_kl.py; .new is the pack remade with error feedback, embedding at 4 bits, output head at 6 bits (Qwen4: 4 bits)",
+ "command": "scripts/pack/remake.sh, one matrix for embedding and head at 6 bits, 8 in 8.0b; .new is the remade pack. The original rotates as Liquid's own code does.",
  "tokens": 2046,
- "original_perplexity": 17.7671,
+ "original_perplexity": 17.435,
  "packs": {
   "4.0b": {
    "gb": 2.137,
-   "kl": 0.08945,
-   "kl_standard_error": 0.00276,
-   "kl_p99": 0.6067,
-   "top1": 84.6
+   "kl": 0.07241,
+   "kl_standard_error": 0.00213,
+   "kl_p99": 0.4747,
+   "top1": 85.83
   },
   "4.0b.new": {
    "gb": 1.811,
-   "kl": 0.07461,
-   "kl_standard_error": 0.00251,
-   "kl_p99": 0.4433,
-   "top1": 85.34
+   "kl": 0.0613,
+   "kl_standard_error": 0.00205,
+   "kl_p99": 0.4419,
+   "top1": 87.1
   },
   "5.0b": {
    "gb": 2.32,
-   "kl": 0.04052,
-   "kl_standard_error": 0.00142,
-   "kl_p99": 0.27,
-   "top1": 89.78
+   "kl": 0.02428,
+   "kl_standard_error": 0.00074,
+   "kl_p99": 0.1611,
+   "top1": 92.03
   },
   "5.0b.new": {
    "gb": 1.994,
-   "kl": 0.04049,
-   "kl_standard_error": 0.00167,
-   "kl_p99": 0.3476,
-   "top1": 89.39
+   "kl": 0.02225,
+   "kl_standard_error": 0.00075,
+   "kl_p99": 0.159,
+   "top1": 92.47
   },
   "6.0b": {
    "gb": 2.504,
-   "kl": 0.02961,
-   "kl_standard_error": 0.00131,
-   "kl_p99": 0.234,
-   "top1": 90.91
+   "kl": 0.01029,
+   "kl_standard_error": 0.00035,
+   "kl_p99": 0.0713,
+   "top1": 93.94
   },
   "6.0b.new": {
    "gb": 2.178,
-   "kl": 0.02916,
-   "kl_standard_error": 0.00129,
-   "kl_p99": 0.2178,
-   "top1": 90.52
+   "kl": 0.01067,
+   "kl_standard_error": 0.00036,
+   "kl_p99": 0.0666,
+   "top1": 94.48
+  },
+  "8.0b": {
+   "gb": 2.87,
+   "kl": 0.00196,
+   "kl_standard_error": 6e-05,
+   "kl_p99": 0.0115,
+   "top1": 97.65
+  },
+  "8.0b.new": {
+   "gb": 2.609,
+   "kl": 0.00209,
+   "kl_standard_error": 6e-05,
+   "kl_p99": 0.0136,
+   "top1": 97.7
   }
  }
 }
