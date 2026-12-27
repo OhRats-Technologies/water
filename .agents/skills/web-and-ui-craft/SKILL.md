@@ -42,5 +42,7 @@ description: Build and maintain the OhRats Water MPA web UI and zero-dependency 
 - Use literal page titles (`Models`, `Server`, `Quantize`, `Analyze`, `Evaluate`, `Logs`, `Settings`) and plain typographic identity (`Water` / `by OhRats`). No fabricated logo squares, no `Studio`, no `Observatory`, no `Lab`, no boilerplate disclaimer banners, and no disabled placeholder buttons.
 - Use normalized monochrome `24x24` SVG family marks (`web/src/icons/marks.ts`) instead of two-letter text boxes (`BF`, `W`).
 - Keep value+unit pairs non-wrapping (`white-space: nowrap`, `font-variant-numeric: tabular-nums`) and ensure SVG chart labels never overlap.
-- Prefer native web platform primitives: `color-scheme: light dark` with `light-dark()`, native Popover API (`popover="auto"`), native `<dialog>` with `@starting-style`, and `AbortController` signals for event cleanup.
+- Use spacing tokens (`--or-space-xs/sm/md/lg/xl`) instead of arbitrary magic-number paddings or `max-width` caps.
+- Prefer native web platform primitives: native Popover API (`popover="auto"`), native `<dialog>` with `@starting-style`, and `AbortController` signals for event cleanup. Use `light-dark()` only inside documents that explicitly declare `color-scheme: light dark` (Water app); on OhRats public pages driven by `theme.js` (`html.dark`), use `--or-*` color tokens directly.
+- Visually inspect a real headless Chrome screenshot (`read_file` on the PNG) for every UI, CSS, or chart change, including opened popovers and alternate tabs.
 - Serve built static assets with `Cache-Control: no-cache` so rebuilds appear immediately.

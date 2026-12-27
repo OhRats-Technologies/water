@@ -161,58 +161,45 @@ BENCH_STYLE = COMMON_STYLE + """
         .blog-action-btn:hover { border-color: var(--or-accent, #c95b2b); color: var(--or-accent, #c95b2b); }
         .blog-action-tag { font-family: var(--or-font-mono); font-size: 0.68rem; letter-spacing: 0.08em; color: var(--or-text-muted); }
 
-        .plate { border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
-        .plate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem 0; font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.02em; color: var(--or-text-muted); }
-        .plate-title-row { display: inline-flex; align-items: center; gap: 0.45rem; }
-        /* Reused verbatim from web/styles/water.css */
-        .info-wrap { display: inline-flex; align-items: center; vertical-align: middle; line-height: 0; }
-        .info-btn {
-            --info-clip: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+        .plate { border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); display: grid; gap: var(--or-space-sm); padding: var(--or-space-md); min-width: 0; }
+        .plate-head { display: flex; justify-content: space-between; align-items: center; gap: var(--or-space-sm); font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.02em; color: var(--or-text-muted); }
+        .plate-title-row { display: inline-flex; align-items: center; gap: var(--or-space-xs); }
+        .plate-body { min-width: 0; }
+        .drawer-note { padding: var(--or-space-sm) 0 0; font-family: var(--or-font-mono); font-size: 0.74rem; line-height: 1.5; color: var(--or-text-muted); }
+
+        /* Synced with OhRats-Technologies/ui/css/info.css */
+        .or-info-wrap { display: inline-flex; align-items: center; vertical-align: middle; line-height: 0; }
+        .or-info-btn {
+            --or-info-clip: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
             position: relative; width: 15px; height: 15px; padding: 0; border: 0;
-            background: color-mix(in srgb, var(--or-border) 70%, transparent);
-            color: var(--or-text-muted);
-            clip-path: var(--info-clip); display: inline-grid; place-items: center;
+            background: var(--or-border-strong, var(--or-border)); color: var(--or-text-muted);
+            clip-path: var(--or-info-clip); display: inline-grid; place-items: center;
             cursor: pointer; flex-shrink: 0; transition: background-color 0.14s ease, color 0.14s ease;
         }
-        .info-btn::before {
-            content: ""; position: absolute; inset: 1px; z-index: -1;
-            background: var(--or-bg); clip-path: var(--info-clip); transition: background-color 0.14s ease;
-        }
-        .info-btn:hover, .info-btn:focus-visible { outline: none; background: var(--or-accent); color: var(--or-accent); }
-        .info-btn:hover::before, .info-btn:focus-visible::before { background: var(--or-surface, var(--or-bg)); }
-        .info-tip[popover] {
-            --tip-clip: polygon(0 0, calc(100% - 48px) 0, calc(100% - 42px) 6px, calc(100% - 14px) 6px, 100% 20px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+        .or-info-btn::before { content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--or-bg); clip-path: var(--or-info-clip); transition: background-color 0.14s ease; }
+        .or-info-btn:hover, .or-info-btn:focus-visible { outline: none; background: var(--or-accent); color: var(--or-accent); }
+        .or-info-btn:hover::before, .or-info-btn:focus-visible::before { background: var(--or-surface-hover, var(--or-surface)); }
+        .or-info-tip[popover] {
+            --or-tip-clip: polygon(0 0, calc(100% - 48px) 0, calc(100% - 42px) 6px, calc(100% - 14px) 6px, 100% 20px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
             position: fixed; inset: auto; top: calc(anchor(bottom) + 6px); left: anchor(left);
             position-try-fallbacks: flip-block, flip-inline;
             width: min(308px, calc(100vw - 24px)); padding: 0; margin: 0; border: 0;
-            background: var(--or-border); color: var(--or-text);
-            clip-path: var(--tip-clip); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
-            opacity: 0; transform: translateY(-4px);
+            background: var(--or-border); color: var(--or-text); clip-path: var(--or-tip-clip);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28); opacity: 0; transform: translateY(-4px);
             transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), overlay 0.16s allow-discrete, display 0.16s allow-discrete;
         }
-        .info-tip[popover]::before {
+        .or-info-tip[popover]::before {
             content: ""; position: absolute; inset: 1px; z-index: -1;
-            background:
-                linear-gradient(color-mix(in srgb, var(--or-border) 55%, transparent), color-mix(in srgb, var(--or-border) 55%, transparent)) 5px 0 / 1px 100% no-repeat,
-                var(--or-surface, var(--or-bg));
-            clip-path: var(--tip-clip);
+            background: linear-gradient(var(--or-border-subtle, var(--or-border)), var(--or-border-subtle, var(--or-border))) 5px 0 / 1px 100% no-repeat, var(--or-surface);
+            clip-path: var(--or-tip-clip);
         }
-        .info-tip[popover]:popover-open { opacity: 1; transform: translateY(0); }
-        @starting-style { .info-tip[popover]:popover-open { opacity: 0; transform: translateY(-4px); } }
-        @supports not (position-anchor: --a) { .info-tip[popover] { inset: 0; margin: auto; } }
-        .info-tip-body {
-            display: flex; flex-direction: column; gap: 6px; padding: 13px 16px 12px 15px;
-            font-family: var(--or-font-sans, inherit); font-size: 12px; font-weight: 400;
-            line-height: 1.48; letter-spacing: 0; text-transform: none; white-space: normal; color: var(--or-text);
-        }
-        .tip-title {
-            display: block; font-family: var(--or-font-mono); font-size: 10.5px; font-weight: 700;
-            letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text);
-        }
-        .plate-body { padding: 0.85rem 1rem 0.5rem; min-width: 0; }
-        .plate-foot { padding: 0.35rem 1.25rem 1rem; font-family: var(--or-font-mono); font-size: 0.74rem; line-height: 1.5; color: var(--or-text-muted); }
+        .or-info-tip[popover]:popover-open { opacity: 1; transform: translateY(0); }
+        @starting-style { .or-info-tip[popover]:popover-open { opacity: 0; transform: translateY(-4px); } }
+        @supports not (position-anchor: --a) { .or-info-tip[popover] { inset: 0; margin: auto; } }
+        .or-info-tip-body { display: flex; flex-direction: column; gap: 6px; padding: 13px 16px 12px 15px; font-family: var(--or-font-sans); font-size: 12px; font-weight: 400; line-height: 1.48; letter-spacing: 0; text-transform: none; white-space: normal; color: var(--or-text); }
+        .or-info-tip-title { display: block; font-family: var(--or-font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text); }
 
-        .tab-bar { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; padding: 0 1.25rem; margin-top: 0.75rem; }
+        .tab-bar { display: flex; flex-wrap: wrap; gap: var(--or-space-xs) var(--or-space-md); }
         .tab-btn { border: 0; background: none; padding: 0.35rem 0; border-bottom: 2px solid transparent; font-family: var(--or-font-mono); font-size: 0.74rem; letter-spacing: 0.01em; color: var(--or-text-muted); cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
         .tab-btn:hover { color: var(--or-text); }
         .tab-btn[aria-selected="true"] { color: var(--or-text); border-bottom-color: var(--or-accent); }
@@ -264,13 +251,24 @@ def page(path: str, title: str, description: str, main: str, style: str) -> None
     print(out.relative_to(ROOT))
 
 
-def plate(pid: str, title: str, right: str, body: str, foot: str = "") -> str:
-    foot_html = f'<footer class="plate-foot">{escape(foot)}</footer>' if foot else ""
+def info_tip(tip_id: str, title: str, text: str) -> str:
+    return (
+        f'<span class="or-info-wrap"><button class="or-info-btn" type="button" style="anchor-name:--info-{tip_id};" popovertarget="tip-{tip_id}" aria-label="{escape(title)} info">'
+        f'<svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">'
+        f'<rect x="4.85" y="1.75" width="1.3" height="1.3" fill="currentColor"></rect>'
+        f'<rect x="4.85" y="4.5" width="1.3" height="4.75" fill="currentColor"></rect></svg></button>'
+        f'<span id="tip-{tip_id}" popover="auto" class="or-info-tip" style="position-anchor:--info-{tip_id};">'
+        f'<span class="or-info-tip-body"><span class="or-info-tip-title">{escape(title)}</span>'
+        f'<span>{escape(text)}</span></span></span></span>'
+    )
+
+
+def plate(pid: str, title: str, right: str, body: str, tip: str = "") -> str:
+    tip_html = info_tip(pid, title, tip) if tip else ""
     return (
         f'<article class="plate" id="{pid}">'
-        f'<header class="plate-head"><span>{escape(title)}</span><span>{escape(right)}</span></header>'
+        f'<header class="plate-head"><span class="plate-title-row"><span>{escape(title)}</span>{tip_html}</span><span>{escape(right)}</span></header>'
         f'<div class="plate-body">{body}</div>'
-        f'{foot_html}'
         f'</article>'
     )
 
@@ -343,14 +341,7 @@ def main() -> None:
         f'<article class="plate" id="pareto">'
         f'<header class="plate-head">'
         f'<span class="plate-title-row"><span>KL vs Size</span>'
-        f'<span class="info-wrap"><button class="info-btn" type="button" style="anchor-name:--info-kl;" popovertarget="tip-kl" aria-label="KL vs Size info">'
-        f'<svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">'
-        f'<rect x="4.85" y="1.75" width="1.3" height="1.3" fill="currentColor"></rect>'
-        f'<rect x="4.85" y="4.5" width="1.3" height="4.75" fill="currentColor"></rect></svg></button>'
-        f'<span id="tip-kl" popover="auto" class="info-tip" style="position-anchor:--info-kl;">'
-        f'<span class="info-tip-body"><span class="tip-title">KL vs Size</span>'
-        f'<span>Held-out WikiText-2 KL against BF16 (4,088 tokens up to 9B; 2,046 above). Muse compares text weights only.</span>'
-        f'</span></span></span></span>'
+        f'{info_tip("kl", "KL vs Size", "Held-out WikiText-2 KL against BF16 (4,088 tokens up to 9B; 2,046 above). Muse compares text weights only.")}</span>'
         f'<span>WikiText-2 held-out</span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
         f'{"".join(tab_panels)}'
@@ -378,7 +369,7 @@ def main() -> None:
                 <summary><span>Raw Table</span><span>10 families / {len(rows)} packs</span></summary>
                 <div class="raw-drawer-body">
                     {quality(rows)}
-                    <p class="plate-foot" style="border-top:0; padding-inline:0;">WikiText-2 held-out KL vs BF16 (4,088 tokens up to 9B; 2,046 above). Not a downstream task score. * = DFlash-2 drafted.</p>
+                    <p class="drawer-note">WikiText-2 held-out KL vs BF16 (4,088 tokens up to 9B; 2,046 above). Not a downstream task score. * = DFlash-2 drafted.</p>
                 </div>
             </details>
         </div>
