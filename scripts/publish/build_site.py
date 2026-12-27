@@ -251,7 +251,8 @@ def page(path: str, title: str, description: str, main: str, style: str) -> None
     print(out.relative_to(ROOT))
 
 
-def info_tip(tip_id: str, title: str, text: str) -> str:
+def info_tip(tip_id: str, title: str, lines: list[str]) -> str:
+    body = "".join(f"<span>{escape(line)}</span>" for line in lines)
     return (
         f'<span class="or-info-wrap"><button class="or-info-btn" type="button" style="anchor-name:--info-{tip_id};" popovertarget="tip-{tip_id}" aria-label="{escape(title)} info">'
         f'<svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">'
@@ -259,12 +260,12 @@ def info_tip(tip_id: str, title: str, text: str) -> str:
         f'<rect x="4.85" y="4.5" width="1.3" height="4.75" fill="currentColor"></rect></svg></button>'
         f'<span id="tip-{tip_id}" popover="auto" class="or-info-tip" style="position-anchor:--info-{tip_id};">'
         f'<span class="or-info-tip-body"><span class="or-info-tip-title">{escape(title)}</span>'
-        f'<span>{escape(text)}</span></span></span></span>'
+        f'{body}</span></span></span>'
     )
 
 
-def plate(pid: str, title: str, right: str, body: str, tip: str = "") -> str:
-    tip_html = info_tip(pid, title, tip) if tip else ""
+def plate(pid: str, title: str, right: str, body: str, tip_lines: list[str] | None = None) -> str:
+    tip_html = info_tip(pid, title, tip_lines) if tip_lines else ""
     return (
         f'<article class="plate" id="{pid}">'
         f'<header class="plate-head"><span class="plate-title-row"><span>{escape(title)}</span>{tip_html}</span><span>{escape(right)}</span></header>'
@@ -341,7 +342,7 @@ def main() -> None:
         f'<article class="plate" id="pareto">'
         f'<header class="plate-head">'
         f'<span class="plate-title-row"><span>KL vs Size</span>'
-        f'{info_tip("kl", "KL vs Size", "Held-out WikiText-2 KL against BF16 (4,088 tokens up to 9B; 2,046 above). Muse compares text weights only.")}</span>'
+        f'{info_tip("kl", "KL vs Size", ["Held-out WikiText-2 KL against BF16 (4,088 tokens up to 9B; 2,046 above).", "Muse compares text weights only. Vertical bars show 1 standard error."])}</span>'
         f'<span>WikiText-2 held-out</span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
         f'{"".join(tab_panels)}'
@@ -359,11 +360,11 @@ def main() -> None:
 
             {plate("speed", "Decode Speed", "RTX 3090",
                    decode_bars_svg(rows),
-                   "* Embeddings in system RAM. † Speculative drafting.")}
+                   ["* Embeddings in system RAM.", "† Speculative drafting."])}
 
             {plate("metal", "Apple M5 Context Scaling", "Muse 30B 3.0b, 16 GB",
                    metal_svg(mac),
-                   "* 1,287 tokens (edit), 231 (write). Vertical bars show 3-run range. First 261k prompt swapped 1.4 GB to SSD (75 min); cached follow-ups start in under 1.2 s.")}
+                   ["Line chart: decode speed after prompt loads.", "Rows below: time to first token (empty cache vs cached prefix).", "short*: 1,287 tokens (edit), 231 (write).", "261k first run swapped 1.4 GB to SSD (75 min)."])}
 
             <details class="raw-drawer" id="raw">
                 <summary><span>Raw Table</span><span>10 families / {len(rows)} packs</span></summary>
