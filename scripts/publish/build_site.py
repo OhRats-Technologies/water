@@ -245,10 +245,6 @@ def main() -> None:
     muse_fb = load("muse_glimmer_feedback_2x2048")
     muse_base = load("muse_glimmer_matched_baselines")
     muse_pub = muse_fb["packs"]["3.0b"]
-    unsloth_iq2 = muse_base["gguf_matched"]["UD-IQ2_XXS"]
-    nemo = by_name[("NemoChonk Nano 95B", "m1.5d4.0")]
-    nemo_src_gb = load("nemochonk_nano_95b_calibration")["source_gib"] * GIB
-    lfm3 = by_name[("LFM3 Omni 2B", "4.0b")]
     batch_data = load("batch_and_short_prompts_l4")
     engine_data = load("engine_families_a10g_l40s")
     mac = mac_speeds()
@@ -262,72 +258,13 @@ def main() -> None:
                     <h1>Big models. Your machine.</h1>
                     <p class="or-hero-lede">Water compresses language models to fit your memory and runs them fast locally.</p>
                     <div class="install-row">
-                        <a class="or-button download-button" href="#install">Install Water</a>
+                        <a class="or-button download-button" href="/benchmarks/">Explore benchmarks</a>
                         {command("curl -fsSL https://water.ohrats.party/install.sh | sh")}
                     </div>
                     <p class="meta">Open source / Linux (NVIDIA) / macOS (Apple silicon)</p>
                 </div>
                 <div class="or-hero-visual">
                     {fit_plate(muse["original_gb"], muse_pub["gb"], muse["draft_speed"], mac_short["edit"])}
-                </div>
-            </div>
-        </section>
-
-        <section class="shell-band">
-            <div class="plate-grid-3">
-                <div class="spec-cell">
-                    <span class="spec-kicker">Muse Glimmer 1.5 30B / 3.0b</span>
-                    <div class="spec-num">{muse_pub["gb"]:.1f} GB</div>
-                    <div class="spec-bar"><span style="width:{100.0 * muse_pub["gb"] / muse["original_gb"]:.1f}%"></span></div>
-                    <p class="spec-foot">Down from {muse["original_gb"]:.0f} GB BF16. {muse["draft_speed"]:.0f} tok/s RTX 3090 (DFlash-2), {mac_short["edit"]:.0f} tok/s M5 edit.</p>
-                </div>
-                <div class="spec-cell">
-                    <span class="spec-kicker">NemoChonk Nano 95B / m1.5d4.0</span>
-                    <div class="spec-num">{nemo["gb"]:.1f} GB</div>
-                    <div class="spec-bar"><span style="width:{100.0 * nemo["gb"] / nemo_src_gb:.1f}%"></span></div>
-                    <p class="spec-foot">Down from {nemo_src_gb:.0f} GB MXFP4+BF16. {nemo["speed"]:.0f} tok/s RTX 3090 (--cpu-embed), 166 tok/s L40S.</p>
-                </div>
-                <div class="spec-cell">
-                    <span class="spec-kicker">LFM3 Omni 2B / 4.0b</span>
-                    <div class="spec-num">{lfm3["speed"] / lfm3["original"]:.2f}x</div>
-                    <div class="spec-bar"><span style="width:{100.0 * lfm3["original"] / lfm3["speed"]:.1f}%"></span></div>
-                    <p class="spec-foot">{lfm3["speed"]:.0f} vs {lfm3["original"]:.0f} tok/s uncompressed on RTX 3090. {lfm3["gb"]:.1f} GB on disk.</p>
-                </div>
-            </div>
-            <a class="inline-link" href="/benchmarks/">Open all 6 benchmark plates</a>
-        </section>
-
-        <section class="shell-band">
-            <div class="pareto-split">
-                <div class="text-block">
-                    <h2>Same size, lower error.</h2>
-                    <p>Muse Glimmer 1.5 30B Water 3.0b against Unsloth UD-IQ2_XXS on 2,046 held-out WikiText-2 predictions. Lower KL is better.</p>
-                    <div class="delta-pair">
-                        <div>
-                            <strong style="color: var(--or-accent);">{muse_pub["kl"]:.4f}</strong>
-                            <span>Water 3.0b ({muse_pub["gb"]:.2f} GB)</span>
-                        </div>
-                        <div>
-                            <strong>{unsloth_iq2["kl_mean"]:.4f}</strong>
-                            <span>Unsloth UD-IQ2_XXS ({unsloth_iq2["text_size_gb"]:.2f} GB)</span>
-                        </div>
-                    </div>
-                    <a class="inline-link" href="/benchmarks/#pareto">Inspect full Pareto curve</a>
-                </div>
-                {plate("home-pareto", "Muse Glimmer 30B", "KL vs Text GB", pareto_svg(muse_fb, muse_base, compact=True),
-                       "Solid dot: published 3.0b. Hollow accent dots: eval feedback packs (3.6b, 4.0b, 4.5b). Squares: Unsloth GGUF text weights.")}
-            </div>
-        </section>
-
-        <section class="shell-band" id="install">
-            <div class="install-split">
-                <div class="text-block">
-                    <h2>Start in two commands.</h2>
-                    <p>After installing, start a model and connect your coding agent. Raw JSON results live <a class="inline-link" href="{GITHUB}/tree/main/benchmarks/results">on GitHub</a>.</p>
-                </div>
-                <div class="cmds">
-                    {command("water start muse-glimmer-1.5-30b:3.0b --context 32768")}
-                    {command("water connect opencode")}
                 </div>
             </div>
         </section>
