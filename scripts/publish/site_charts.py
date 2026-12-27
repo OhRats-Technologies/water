@@ -290,9 +290,10 @@ def family_kl_svg(title: str, pts: List[dict]) -> str:
     elems.append(f'<path d="{path}" fill="none" stroke="var(--or-accent)" stroke-width="2"/>')
     for i, r in enumerate(ordered):
         x, y = px(r["gb"]), py(r["kl"])
-        dy = -13 if i == 0 or r["kl"] < y1 * 0.8 else 19
-        anchor = "start" if i == 0 else ("end" if i == len(ordered) - 1 else "middle")
-        dx = 6 if i == 0 else (-6 if i == len(ordered) - 1 else 0)
+        if i == len(ordered) - 1:
+            dx, dy, anchor = -8, -12, "end"
+        else:
+            dx, dy, anchor = 8, -10, "start"
         elems.append(
             f'<g><title>{escape(title)} {escape(r["size"])}: {r["gb"]:.2f} GB, KL {r["kl"]:.4f}, Top-1 {r["top1"]:.1f}%</title>'
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="var(--or-accent)" stroke="var(--or-bg)" stroke-width="1.5"/>'

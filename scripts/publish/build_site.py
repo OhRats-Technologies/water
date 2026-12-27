@@ -229,7 +229,7 @@ BENCH_STYLE = COMMON_STYLE + """
         .svg-axis-label { font-family: var(--or-font-mono); font-size: 10px; letter-spacing: 0.08em; fill: var(--or-text-muted); }
         .svg-pt { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text); }
         .svg-pt-muted { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text-muted); }
-        .svg-pt-accent { font-family: var(--or-font-mono); font-size: 10.5px; font-weight: 700; fill: var(--or-accent); }
+        .svg-pt-accent { font-family: var(--or-font-mono); font-size: 10.5px; font-weight: 700; fill: var(--or-text); paint-order: stroke; stroke: var(--or-bg); stroke-width: 4px; stroke-linejoin: round; }
 
         .raw-drawer { border: 1px solid var(--or-border); background: var(--or-bg); }
         .raw-drawer summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text); }
