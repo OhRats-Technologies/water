@@ -144,36 +144,39 @@ def fit_plate(orig_gb: float, water_gb: float, gpu_tok_s: float, mac_tok_s: floa
 </figure>"""
 
 
-def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
+def pareto_svg(feedback: dict, baselines: dict, compact: bool = False, metric: str = "kl") -> str:
     w, h = (740, 320) if compact else (CHART_W, 400)
     ml, mr, mt, mb = (62, 34, 30, 48) if compact else (PLOT_ML, PLOT_MR, PLOT_MT, PLOT_MB)
     pw, ph = w - ml - mr, h - mt - mb
     x0, x1 = 9.8, 17.0
-    y0, y1 = 0.0, 0.105
+    is_top1 = metric == "top1"
+    y0, y1 = (88.0, 95.0) if is_top1 else (0.0, 0.105)
+    yticks = [(yt, f"{yt:.0f}%") for yt in (88, 90, 92, 94)] if is_top1 else [(yt, f"{yt:.2f}") for yt in (0.0, 0.02, 0.04, 0.06, 0.08, 0.10)]
+    y_label = "Top-1 vs BF16 (%)" if is_top1 else "KL vs BF16 (nats)"
 
     px = lambda gb: ml + (gb - x0) / (x1 - x0) * pw
-    py = lambda kl: mt + (1.0 - (kl - y0) / (y1 - y0)) * ph
+    py = lambda val: mt + (1.0 - (val - y0) / (y1 - y0)) * ph
 
     elems = []
-    elems.extend(_grid_y(ml, w - mr, [(yt, f"{yt:.2f}") for yt in (0.0, 0.02, 0.04, 0.06, 0.08, 0.10)], py))
+    elems.extend(_grid_y(ml, w - mr, yticks, py))
     elems.extend(_grid_x(mt, h - mb, [(xt, str(xt)) for xt in (10, 11, 12, 13, 14, 15, 16, 17)], px))
     elems.extend(_axes(ml, mt, w - mr, h - mb))
-    elems.extend(_axis_titles(ml, pw, mt, ph, h, "Text weights (GB)", "KL vs BF16 (nats)"))
+    elems.extend(_axis_titles(ml, pw, mt, ph, h, "Text weights (GB)", y_label))
 
     # Unsloth GGUF frontier (UD-Q4_K_XL omitted as dominated by UD-IQ4_XS at the same size; NVFP4 plotted separately)
     uns_keys = ("UD-IQ2_XXS", "UD-Q2_K_XL", "UD-Q3_K_XL", "UD-IQ4_XS")
     uns_pts = [(name, baselines["gguf_matched"][name]["text_size_gb"], baselines["gguf_matched"][name]["kl_mean"], baselines["gguf_matched"][name]["top1_percent"]) for name in uns_keys]
-    path_u = " ".join(f'{"M" if i == 0 else "L"}{px(g):.1f},{py(k):.1f}' for i, (_, g, k, _) in enumerate(uns_pts))
+    path_u = " ".join(f'{"M" if i == 0 else "L"}{px(g):.1f},{py(t1 if is_top1 else k):.1f}' for i, (_, g, k, t1) in enumerate(uns_pts))
     elems.append(f'<path d="{path_u}" fill="none" class="svg-line-muted"/>')
 
     uns_offsets = {
-        "UD-IQ2_XXS": (8, -10, "start"),
-        "UD-Q2_K_XL": (8, -10, "start"),
-        "UD-Q3_K_XL": (0, -12, "middle"),
+        "UD-IQ2_XXS": (8, 16, "start") if is_top1 else (8, -10, "start"),
+        "UD-Q2_K_XL": (8, 16, "start") if is_top1 else (8, -10, "start"),
+        "UD-Q3_K_XL": (0, 18, "middle") if is_top1 else (0, -12, "middle"),
         "UD-IQ4_XS": (0, 18, "middle"),
     }
     for name, g, k, t1 in uns_pts:
-        x, y = px(g), py(k)
+        x, y = px(g), py(t1 if is_top1 else k)
         dx, dy, anchor = uns_offsets[name]
         elems.append(
             f'<g><title>Unsloth {escape(name)}: {g:.2f} GB, KL {k:.4f}, Top-1 {t1:.1f}%</title>'
@@ -182,7 +185,7 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
         )
 
     nv = baselines["gguf_matched"]["NVFP4"]
-    nvx, nvy = px(nv["text_size_gb"]), py(nv["kl_mean"])
+    nvx, nvy = px(nv["text_size_gb"]), py(nv["top1_percent"] if is_top1 else nv["kl_mean"])
     elems.append(
         f'<g><title>Official NVFP4: {nv["text_size_gb"]:.2f} GB, KL {nv["kl_mean"]:.4f}, Top-1 {nv["top1_percent"]:.1f}%</title>'
         f'{_diamond(nvx, nvy)}'
@@ -190,19 +193,22 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
     )
 
     w_order = ["3.0b", "3.6b", "4.0b", "4.5b"]
-    path_w = " ".join(f'{"M" if i == 0 else "L"}{px(feedback["packs"][k]["gb"]):.1f},{py(feedback["packs"][k]["kl"]):.1f}' for i, k in enumerate(w_order))
+    path_w = " ".join(
+        f'{"M" if i == 0 else "L"}{px(feedback["packs"][k]["gb"]):.1f},{py(feedback["packs"][k]["top1"] if is_top1 else feedback["packs"][k]["kl"]):.1f}'
+        for i, k in enumerate(w_order)
+    )
     elems.append(f'<path d="{path_w}" fill="none" stroke="var(--or-accent)" stroke-width="{LINE_W}"/>')
 
     w_offsets = {
         "3.0b": (-10, 4, "end"),
-        "3.6b": (-8, 18, "end"),
-        "4.0b": (-10, 18, "end"),
+        "3.6b": (-8, -10, "end") if is_top1 else (-8, 18, "end"),
+        "4.0b": (-10, -10, "end") if is_top1 else (-10, 18, "end"),
         "4.5b": (-8, -12, "end"),
     }
     for key in w_order:
         d = feedback["packs"][key]
         g, k, se, t1 = d["gb"], d["kl"], d["kl_standard_error"], d["top1"]
-        x, y = px(g), py(k)
+        x, y = px(g), py(t1 if is_top1 else k)
         dx, dy, anchor = w_offsets[key]
         elems.append(
             f'<g><title>Water {key}: {g:.2f} GB, KL {k:.4f} +/- {se:.4f}, Top-1 {t1:.1f}%</title>'
@@ -210,12 +216,13 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
             f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{key}</text></g>'
         )
 
-    elems.append(_legend(w - mr - 8, mt + 14, [
+    ly = h - mb - 14 if is_top1 else mt + 14
+    elems.append(_legend(w - mr - 8, ly, [
         ("circle", "var(--or-accent)", "Water"),
         ("square", "var(--or-text-muted)", "Unsloth"),
         ("diamond", "var(--or-text)", "NVFP4"),
     ]))
-    return _svg(w, h, "Muse Glimmer 30B KL divergence vs text weight size in GB for Water and Unsloth GGUF packs", elems)
+    return _svg(w, h, f"Muse Glimmer 30B {y_label} vs text weight size in GB for Water and Unsloth GGUF packs", elems)
 
 
 def decode_bars_svg(rows: List[dict]) -> str:
@@ -297,39 +304,57 @@ def decode_m5_bars_svg(mac_rows: List[dict]) -> str:
     return _svg(w, h, "Measured Apple M5 16 GB decode speed for Muse 30B 3.0b up to 32k context", elems)
 
 
-def family_kl_svg(title: str, pts: List[dict]) -> str:
-    """Clean KL-vs-GB curve for one published model family, auto-scaled from its JSON points."""
+def family_kl_svg(title: str, pts: List[dict], metric: str = "kl") -> str:
+    """Clean Top-1 or KL vs GB curve for one published model family, auto-scaled from its JSON points."""
     ordered = sorted(pts, key=lambda r: r["gb"])
     gbs = [r["gb"] for r in ordered]
-    kls = [r["kl"] for r in ordered]
+    is_top1 = metric == "top1"
+    vals = [r["top1"] if is_top1 else r["kl"] for r in ordered]
     span_x = max(gbs) - min(gbs) or 1.0
     x0, x1 = max(0.0, min(gbs) - span_x * 0.14), max(gbs) + span_x * 0.14
-    ymax = max(kls) * 1.18 or 0.1
-    step_candidates = (0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5)
-    step = next((s for s in step_candidates if ymax / s <= 6), 0.5)
-    y1 = math.ceil(ymax / step) * step
     w, h = CHART_W, 400
     ml, mr, mt, mb = PLOT_ML, PLOT_MR, PLOT_MT, PLOT_MB
     pw, ph = w - ml - mr, h - mt - mb
     px = lambda g: ml + (g - x0) / (x1 - x0) * pw
-    py = lambda k: mt + (1.0 - k / y1) * ph
 
-    fmt = ".3f" if step < 0.02 else ".2f"
-    n_y = int(round(y1 / step))
+    if is_top1:
+        lo = math.floor((min(vals) - 1.5) / 2.0) * 2.0
+        hi = min(100.0, math.ceil((max(vals) + 1.5) / 2.0) * 2.0)
+        step = next((s for s in (1, 2, 5, 10) if (hi - lo) / s <= 6), 10)
+        y0 = max(0.0, math.floor(lo / step) * step)
+        y1 = min(100.0, math.ceil(hi / step) * step)
+        if y1 <= y0:
+            y0, y1, step = 0.0, 100.0, 20
+        yticks = [(v, f"{v:.0f}%") for v in range(int(y0), int(y1) + 1, int(step))]
+        y_label = "Top-1 vs BF16 (%)"
+    else:
+        ymax = max(vals) * 1.18 or 0.1
+        step_candidates = (0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5)
+        step = next((s for s in step_candidates if ymax / s <= 6), 0.5)
+        y0, y1 = 0.0, math.ceil(ymax / step) * step
+        fmt = ".3f" if step < 0.02 else ".2f"
+        n_y = int(round(y1 / step))
+        yticks = [(i * step, f"{i * step:{fmt}}") for i in range(n_y + 1)]
+        y_label = "KL vs BF16 (nats)"
+
+    py = lambda v: mt + (1.0 - (v - y0) / (y1 - y0)) * ph
     elems = []
-    elems.extend(_grid_y(ml, w - mr, [(i * step, f"{i * step:{fmt}}") for i in range(n_y + 1)], py))
+    elems.extend(_grid_y(ml, w - mr, yticks, py))
     elems.extend(_grid_x(mt, h - mb, [(x0 + (i / 5.0) * (x1 - x0), f"{x0 + (i / 5.0) * (x1 - x0):.1f}") for i in range(6)], px))
     elems.extend(_axes(ml, mt, w - mr, h - mb))
-    elems.extend(_axis_titles(ml, pw, mt, ph, h, "Size (GB)", "KL vs BF16 (nats)"))
+    elems.extend(_axis_titles(ml, pw, mt, ph, h, "Size (GB)", y_label))
 
-    path = " ".join(f'{"M" if i == 0 else "L"}{px(r["gb"]):.1f},{py(r["kl"]):.1f}' for i, r in enumerate(ordered))
+    path = " ".join(f'{"M" if i == 0 else "L"}{px(r["gb"]):.1f},{py(r["top1"] if is_top1 else r["kl"]):.1f}' for i, r in enumerate(ordered))
     elems.append(f'<path d="{path}" fill="none" stroke="var(--or-accent)" stroke-width="{LINE_W}"/>')
     for i, r in enumerate(ordered):
-        x, y = px(r["gb"]), py(r["kl"])
-        dx, dy, anchor = (-8, -12, "end") if i == len(ordered) - 1 else (8, -10, "start")
+        x, y = px(r["gb"]), py(r["top1"] if is_top1 else r["kl"])
+        if is_top1:
+            dx, dy, anchor = (8, 16, "start") if i == 0 else (-8, -10, "end")
+        else:
+            dx, dy, anchor = (-8, -12, "end") if i == len(ordered) - 1 else (8, -10, "start")
         elems.append(
             f'<g><title>{escape(title)} {escape(r["size"])}: {r["gb"]:.2f} GB, KL {r["kl"]:.4f}, Top-1 {r["top1"]:.1f}%</title>'
             f'{_circle(x, y, "var(--or-accent)")}'
             f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{escape(r["size"])}</text></g>'
         )
-    return _svg(w, h, f"{title} KL divergence versus pack size", elems)
+    return _svg(w, h, f"{title} {y_label} versus quant size", elems)

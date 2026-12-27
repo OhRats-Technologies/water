@@ -200,10 +200,11 @@ BENCH_STYLE = COMMON_STYLE + """
         .or-info-tip-title { display: block; font-family: var(--or-font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text); }
 
         .tab-bar { display: flex; flex-wrap: wrap; gap: var(--or-space-xs) var(--or-space-md); }
+        .metric-toggle { display: inline-flex; gap: var(--or-space-sm); }
         .tab-btn { border: 0; background: none; padding: 0.35rem 0; border-bottom: 2px solid transparent; font-family: var(--or-font-mono); font-size: 0.74rem; letter-spacing: 0.01em; color: var(--or-text-muted); cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
         .tab-btn:hover { color: var(--or-text); }
-        .tab-btn[aria-selected="true"] { color: var(--or-text); border-bottom-color: var(--or-accent); }
-        .tab-panel[hidden] { display: none; }
+        .tab-btn[aria-selected="true"], .tab-btn[aria-pressed="true"] { color: var(--or-text); border-bottom-color: var(--or-accent); }
+        .tab-panel[hidden], .metric-view[hidden] { display: none; }
 
         .masthead { display: grid; gap: 0.65rem; padding-bottom: 0.25rem; }
         .masthead h1 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); letter-spacing: -0.04em; line-height: 1; }
@@ -333,16 +334,27 @@ def main() -> None:
     tab_panels = []
     for tid, _, full in tab_order:
         if tid == "muse":
-            svg = pareto_svg(muse_fb, muse_base, compact=False)
+            svg_t1 = pareto_svg(muse_fb, muse_base, compact=False, metric="top1")
+            svg_kl = pareto_svg(muse_fb, muse_base, compact=False, metric="kl")
         else:
-            svg = family_kl_svg(full, rows_by_title[full])
+            svg_t1 = family_kl_svg(full, rows_by_title[full], metric="top1")
+            svg_kl = family_kl_svg(full, rows_by_title[full], metric="kl")
         hidden = "" if tid == "muse" else " hidden"
-        tab_panels.append(f'<div class="tab-panel" role="tabpanel" data-panel="{tid}"{hidden}><div class="plate-body">{svg}</div></div>')
+        tab_panels.append(
+            f'<div class="tab-panel" role="tabpanel" data-panel="{tid}"{hidden}>'
+            f'<div class="metric-view" data-metric="top1"><div class="plate-body">{svg_t1}</div></div>'
+            f'<div class="metric-view" data-metric="kl" hidden><div class="plate-body">{svg_kl}</div></div>'
+            f'</div>'
+        )
     pareto_plate = (
         f'<article class="plate" id="pareto">'
         f'<header class="plate-head">'
-        f'<span class="plate-title-row"><span>KL vs Size</span>'
-        f'{info_tip("kl", "KL vs Size", ["Held-out WikiText-2 KL against BF16."])}</span></header>'
+        f'<span class="plate-title-row"><span>Quality vs Size</span>'
+        f'{info_tip("kl", "Quality vs Size", ["Held-out WikiText-2 against BF16.", "Top-1: greedy token match (higher is better).", "KL: distribution error in nats (lower is better)."])}</span>'
+        f'<span class="metric-toggle" role="group" aria-label="Metric">'
+        f'<button type="button" class="tab-btn metric-btn" data-metric-btn="top1" aria-pressed="true">Top-1</button>'
+        f'<button type="button" class="tab-btn metric-btn" data-metric-btn="kl" aria-pressed="false">KL</button>'
+        f'</span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
         f'{"".join(tab_panels)}'
         f'</article>'
@@ -387,7 +399,7 @@ def main() -> None:
             <nav class="blog-toc">
                 <div class="blog-toc-label">On this page</div>
                 <ul class="blog-toc-list">
-                    <li class="blog-toc-item"><a href="#pareto" class="is-active">KL vs Size</a></li>
+                    <li class="blog-toc-item"><a href="#pareto" class="is-active">Quality vs Size</a></li>
                     <li class="blog-toc-item"><a href="#speed">Decode Speed</a></li>
                     <li class="blog-toc-item"><a href="#raw">Raw Table</a></li>
                 </ul>
@@ -403,13 +415,22 @@ def main() -> None:
     <script>
         (function () {{
             Array.from(document.querySelectorAll(".plate")).forEach(function (card) {{
-                var btns = Array.from(card.querySelectorAll(".tab-btn"));
+                var btns = Array.from(card.querySelectorAll(".tab-btn[data-tab]"));
                 var panels = Array.from(card.querySelectorAll(".tab-panel"));
                 btns.forEach(function (btn) {{
                     btn.addEventListener("click", function () {{
                         var target = btn.getAttribute("data-tab");
                         btns.forEach(function (b) {{ b.setAttribute("aria-selected", b === btn ? "true" : "false"); }});
                         panels.forEach(function (p) {{ p.hidden = p.getAttribute("data-panel") !== target; }});
+                    }});
+                }});
+                var mBtns = Array.from(card.querySelectorAll(".metric-btn"));
+                var mViews = Array.from(card.querySelectorAll(".metric-view"));
+                mBtns.forEach(function (btn) {{
+                    btn.addEventListener("click", function () {{
+                        var target = btn.getAttribute("data-metric-btn");
+                        mBtns.forEach(function (b) {{ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); }});
+                        mViews.forEach(function (v) {{ v.hidden = v.getAttribute("data-metric") !== target; }});
                     }});
                 }});
             }});
