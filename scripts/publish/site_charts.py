@@ -108,26 +108,14 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
             f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt-muted">{escape(name)}</text></g>'
         )
 
-    # Ghost delta arrow from replaced 3.0b to new published 3.0b
-    old = feedback["replaced"]["3.0b before 2026-12-27"]
-    new3 = feedback["packs"]["3.0b"]
-    ox, oy = px(old["gb"]), py(old["kl"])
-    nx, ny = px(new3["gb"]), py(new3["kl"])
-    elems.append(f'<line x1="{ox:.1f}" y1="{oy:.1f}" x2="{nx + 7:.1f}" y2="{ny + 5:.1f}" stroke="var(--or-text-muted)" stroke-width="1" stroke-dasharray="3 3"/>')
-    elems.append(
-        f'<g><title>Previous 3.0b (replaced): {old["gb"]:.2f} GB, KL {old["kl"]:.4f}</title>'
-        f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="4.5" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.2" stroke-dasharray="2 2"/>'
-        f'<text x="{ox + 7:.1f}" y="{oy + 4:.1f}" class="svg-pt-muted">prev 3.0b</text></g>'
-    )
-
     # Water feedback curve (3.0b published, 3.6b/4.0b/4.5b eval)
     w_order = ["3.0b", "3.6b", "4.0b", "4.5b"]
     path_w = " ".join(f'{"M" if i == 0 else "L"}{px(feedback["packs"][k]["gb"]):.1f},{py(feedback["packs"][k]["kl"]):.1f}' for i, k in enumerate(w_order))
-    elems.append(f'<path d="{path_w}" fill="none" stroke="var(--or-accent)" stroke-width="1.75" stroke-dasharray="5 3"/>')
+    elems.append(f'<path d="{path_w}" fill="none" stroke="var(--or-accent)" stroke-width="1.75"/>')
 
     w_offsets = {
-        "3.0b": (0, 20, "middle"),
-        "3.6b": (-8, 20, "end"),
+        "3.0b": (-10, 4, "end"),
+        "3.6b": (-8, 18, "end"),
         "4.0b": (-10, 18, "end"),
         "4.5b": (-8, -12, "end"),
     }
@@ -138,17 +126,28 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
         ye0, ye1 = py(max(y0, k - se)), py(min(y1, k + se))
         dx, dy, anchor = w_offsets[key]
         is_pub = key == "3.0b"
-        label = "Water 3.0b (published)" if (is_pub and not compact) else f"Water {key}"
         fill = "var(--or-accent)" if is_pub else "var(--or-bg)"
-        r = 6 if is_pub else 4.5
+        r = 5.5 if is_pub else 4.5
         elems.append(
-            f'<g><title>Water {key} ({"published" if is_pub else "eval"}): {g:.2f} GB, KL {k:.4f} +/- {se:.4f}, Top-1 {t1:.1f}%</title>'
+            f'<g><title>Water {key}: {g:.2f} GB, KL {k:.4f} +/- {se:.4f}, Top-1 {t1:.1f}%</title>'
             f'<line x1="{x:.1f}" y1="{ye0:.1f}" x2="{x:.1f}" y2="{ye1:.1f}" stroke="var(--or-accent)" stroke-width="1.2" stroke-opacity="0.7"/>'
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}" stroke="var(--or-accent)" stroke-width="2"/>'
-            f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{escape(label)}</text></g>'
+            f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{key}</text></g>'
         )
 
-    return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="Muse Glimmer 30B Pareto frontier: KL divergence vs text weight size in GB for Water and Unsloth GGUF packs">{"".join(elems)}</svg>'
+    # Minimal legend top-right inside plot
+    lx = w - mr - 12
+    ly = mt + 14
+    elems.append(
+        f'<g>'
+        f'<circle cx="{lx - 132}" cy="{ly - 3}" r="4" fill="var(--or-accent)"/>'
+        f'<text x="{lx - 123}" y="{ly}" class="svg-tick">WATER</text>'
+        f'<rect x="{lx - 72}" y="{ly - 7}" width="7" height="7" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/>'
+        f'<text x="{lx - 61}" y="{ly}" class="svg-tick">UNSLOTH</text>'
+        f'</g>'
+    )
+
+    return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="Muse Glimmer 30B KL divergence vs text weight size in GB for Water and Unsloth GGUF packs">{"".join(elems)}</svg>'
 
 
 def speed_vs_size_svg(rows: List[dict]) -> str:
