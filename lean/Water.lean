@@ -3,6 +3,7 @@ import Water.ForwardAllocation
 import Water.SoftmaxKL
 import Water.Allocation.Lagrangian
 import Water.Allocation.EnergyDensity
+import Water.Allocation.NoisyChoice
 import Water.Codec.Preconditioning
 import Water.Codec.OperatingPoints
 import Water.Codec.TestChannel
