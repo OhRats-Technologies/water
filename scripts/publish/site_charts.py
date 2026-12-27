@@ -160,18 +160,18 @@ def decode_bars_svg(rows: List[dict]) -> str:
     by_key = {(r["title"], r["size"]): r for r in rows}
     groups = [
         ("Dense (4.0b)", [
-            ("LFM3 Omni 2B", by_key[("LFM3 Omni 2B", "4.0b")]["speed"], "2.1 GB", False),
-            ("d1 Omni 2B", by_key[("d1 Omni 2B", "4.0b")]["speed"], "2.1 GB", False),
-            ("MiniCPM5 2B", by_key[("MiniCPM5 2B", "4.0b")]["speed"], "2.1 GB", False),
+            ("d1 Omni 2B", by_key[("d1 Omni 2B", "4.0b")]["speed"], "2.1 GB"),
+            ("LFM3 Omni 2B", by_key[("LFM3 Omni 2B", "4.0b")]["speed"], "2.1 GB"),
+            ("MiniCPM5 2B", by_key[("MiniCPM5 2B", "4.0b")]["speed"], "2.1 GB"),
         ]),
         ("Large and MoE", [
-            ("Muse 30B (3.0b, DFlash-2)", by_key[("Muse Glimmer 1.5 30B", "3.0b")]["draft_speed"], "prior 12.7 GB pack", True),
-            ("NemoChonk 95B (m1.5d4.0)", by_key[("NemoChonk Nano 95B", "m1.5d4.0")]["speed"], "27.2 GB, --cpu-embed", True),
-            ("Qwen4 35B A3B (m1.5d4.0)", by_key[("Qwen4 35B A3B", "m1.5d4.0")]["speed"], "8.9 GB trunk", False),
+            ("NemoChonk 95B (m1.5d4.0)*", by_key[("NemoChonk Nano 95B", "m1.5d4.0")]["speed"], "27.2 GB, embeddings in RAM"),
+            ("Muse 30B (3.0b)†", by_key[("Muse Glimmer 1.5 30B", "3.0b")]["draft_speed"], "drafted, previous 12.7 GB pack"),
+            ("Qwen4 35B A3B (m1.5d4.0)", by_key[("Qwen4 35B A3B", "m1.5d4.0")]["speed"], "8.9 GB weights on GPU"),
         ]),
     ]
     w, h = 1160, 326
-    ml, mr, mt, mb = 212, 200, 16, 36
+    ml, mr, mt, mb = 216, 64, 16, 36
     pw = w - ml - mr
     ymax = 360.0
     elems = []
@@ -184,15 +184,14 @@ def decode_bars_svg(rows: List[dict]) -> str:
     for gname, items in groups:
         elems.append(f'<text x="{ml}" y="{y:.1f}" class="svg-tick">{escape(gname)}</text>')
         y += 22
-        for label, val, note, accent in items:
+        for label, val, tip in items:
             bh = 18.0
             bw = max(2.0, (val / ymax) * pw)
-            fill = "var(--or-accent)" if accent else "var(--or-text)"
             elems.append(
-                f'<g><title>{escape(label)}: {val:.1f} tok/s ({escape(note)})</title>'
+                f'<g><title>{escape(label)}: {val:.1f} tok/s ({escape(tip)})</title>'
                 f'<text x="{ml - 12}" y="{y + 4:.1f}" text-anchor="end" class="svg-pt">{escape(label)}</text>'
-                f'<rect x="{ml}" y="{y - bh / 2:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="{fill}"/>'
-                f'<text x="{ml + bw + 8:.1f}" y="{y + 4:.1f}" class="svg-tick">{val:.0f}  {escape(note)}</text></g>'
+                f'<rect x="{ml}" y="{y - bh / 2:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="var(--or-accent)"/>'
+                f'<text x="{ml + bw + 8:.1f}" y="{y + 4:.1f}" class="svg-val">{val:.0f}</text></g>'
             )
             y += 38
         y += 14
