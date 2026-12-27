@@ -129,3 +129,4 @@ Read the relevant category before launching any sweep or kernel prototype.
 | 95 | [More bits for the experts of Qwen4-35B-A3B that matter most](dead_ends/rate_allocation_and_dense.md#95-more-bits-for-the-experts-of-qwen4-35b-a3b-that-matter-most) | `rate_allocation_and_dense` |
 | 96 | [Tropical matrix-product codebooks (`TP^2` and folded 2D max-plus) at `2.5 bpw`](dead_ends/trellis_and_codebooks.md#96-tropical-matrix-product-codebooks-tp2-and-folded-2d-max-plus-at-25-bpw) | `trellis_and_codebooks` |
 | 97 | [1D alternating `2/3`-bit scalar trellis for `2.5 bpw`](dead_ends/trellis_and_codebooks.md#97-1d-alternating-23-bit-scalar-trellis-for-25-bpw) | `trellis_and_codebooks` |
+| 98 | [Post-feedback correlation flatness (`tr(D_2)/K`) rate allocation and iterative scale-coupled Viterbi](dead_ends/rate_allocation_and_dense.md#98-post-feedback-correlation-flatness-trd_2k-rate-allocation-and-iterative-scale-coupled-viterbi) | `rate_allocation_and_dense` |

@@ -353,3 +353,22 @@ Not tested: a choice made on text of the kind the pack will serve.
 
 Data: `benchmarks/results/qwen4_35b_a3b_mixed_rate_experts_12x2048.json`. The predictions for 1 to 5 bits are computed
 from the losses per expert, not from scored packs.
+
+## 98. Post-feedback correlation flatness (`tr(D_2)/K`) rate allocation and iterative scale-coupled Viterbi
+
+Idea: (a) weight each matrix's Lagrangian distortion drop by its post-feedback correlation compression factor
+`gamma_u = tr(D_2(C_u)) / K` from `pair_factor` instead of the no-feedback Fisher proxy; (b) re-run pair-feedback
+Viterbi at the Hessian-optimal `best_row_scale` (VarPro) to eliminate alternating-minimization scale lag.
+
+Measured:
+- Post-feedback `tr(D_2)/K` allocation on `Qwen/Qwen3-0.6B` (196 linear projections, real pair-feedback Trellis2D at
+  exact `2.5000 bpw`): no-feedback Fisher proxy gave held-out KL `0.24437` (`Top-1 88.53%`), while `tr(D_2)/K`
+  allocation gave KL `0.31223` (`+27.8%` worse, `Top-1 87.95%`).
+- Scale-coupled VarPro Viterbi at real LLM width (`K = 4096`, correlated Hessian): 1 outer `best_row_scale` iteration
+  changed MSE by `-0.27%` to `+0.23%` (noise); a 6-point scale bracket at 6x packing cost saved `-1.16%` to `-2.87%`
+  MSE (`~0.08 dB`).
+
+Cause: (a) calibration-Hessian `tr(D_2)/K` over-credits feedback on wide/correlated projections (`o_proj` `0.0635`,
+`down_proj` `0.0888` vs `0.171-0.173` on `q/k/v/gate/up`) due to finite-sample rank effects (`K > T`) and
+calibration-to-held-out correlation shift, starving `o_proj` (`-0.46b`) and `down_proj` (`-0.25b`); (b) at `K >= 4096`,
+RHT concentrates row norms tightly enough that single-pass `best_row_scale` leaves negligible scale lag.

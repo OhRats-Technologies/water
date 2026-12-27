@@ -6,20 +6,29 @@
  "original_perplexity": 7.4833,
  "packing": "scripts/pack/with_feedback.py, ridge 0.01, 184320 tokens sampled from Qwen3.5 0.8B, word table at 4 bits",
  "packs": {
+  "2.5b": {
+   "gb": 9.018,
+   "kl": 0.17671,
+   "kl_standard_error": 0.00846,
+   "kl_p99": 1.7376,
+   "top1": 83.48,
+   "packing": "pair-level per-survivor error feedback, Qwen3.5 4B chat text (608 texts of 512 tokens)"
+  },
   "3.0b": {
-   "gb": 10.638,
-   "kl": 0.07861,
-   "kl_standard_error": 0.00455,
-   "kl_p99": 0.9818,
-   "top1": 89.1,
-   "packing": "text written by Qwen3.5 4B in chat mode (scripts/pack/write_text.py), 636 texts of 512 tokens"
+   "gb": 10.721,
+   "kl": 0.07987,
+   "kl_standard_error": 0.0046,
+   "kl_p99": 1.1806,
+   "top1": 88.95,
+   "packing": "pair-level per-survivor error feedback, Qwen3.5 4B chat text (608 texts of 512 tokens)"
   },
   "3.6b": {
-   "gb": 12.424,
-   "kl": 0.04952,
-   "kl_standard_error": 0.00264,
-   "kl_p99": 0.5687,
-   "top1": 91.64
+   "gb": 12.419,
+   "kl": 0.04404,
+   "kl_standard_error": 0.00297,
+   "kl_p99": 0.571,
+   "top1": 92.57,
+   "packing": "pair-level per-survivor error feedback, Qwen3.5 4B chat text (608 texts of 512 tokens)"
   },
   "4.0b": {
    "gb": 14.094,

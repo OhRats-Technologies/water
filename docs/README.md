@@ -38,8 +38,7 @@
 2. **SealKV comparison.** Run the bit-plane cache under SealKV's protocol and build the fused XOR and popcount attention.
 3. **Models larger than GPU memory.** Extend `--cpu-embed` with asynchronous transfers of rarely used weights.
 4. **NemoChonk at long context.** Record held-out KL beyond 2,048 tokens against the MXFP4 reference.
-5. **Muse Glimmer `2.5b`** for 12 GB cards.
-6. **Audio input and output other than text.** The published packs of LFM3 Omni and d1 Omni run as text models.
+5. **Audio input and output other than text.** The published packs of LFM3 Omni and d1 Omni run as text models.
 
 ## Checks
 
