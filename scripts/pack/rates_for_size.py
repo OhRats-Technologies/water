@@ -11,7 +11,6 @@ mean over the manifests takes most of the rounding out. The constant is what mak
 
 import argparse
 import json
-import math
 import os
 import sys
 from collections import Counter, defaultdict
@@ -35,7 +34,6 @@ def main() -> None:
     ap.add_argument("--original", required=True, help="folder or Hugging Face repository")
     ap.add_argument("--bytes", type=int, required=True, help="of the whole pack")
     ap.add_argument("--embedding", type=float, required=True, help="rate of the token embeddings, 16 to leave them as they are")
-    ap.add_argument("--schur", help="optional JSON of tensor name to post-feedback Schur trace ratio gamma = tr(D)/tr(H); shifts rates by 0.5*log2(gamma)")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     packs = []
@@ -54,15 +52,6 @@ def main() -> None:
         mean = sum(rate[n] * count[n] for n in names) / sum(count.values())
         for n in names:
             offset[n] += (rate[n] - mean) / len(packs)
-    if args.schur:
-        with open(args.schur, encoding="utf-8") as f:
-            schur = json.load(f)
-        for n in names:
-            if n in schur and schur[n] > 0:
-                offset[n] += 0.5 * math.log2(float(schur[n]))
-        mean_off = sum(offset[n] * count[n] for n in names) / sum(count.values())
-        for n in names:
-            offset[n] -= mean_off
 
     embedding = outside_layers(source.files, "embed_tokens.weight")
     fixed = 0
