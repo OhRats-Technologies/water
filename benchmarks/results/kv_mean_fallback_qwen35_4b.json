@@ -1,0 +1,57 @@
+{
+  "model": "Qwen/Qwen3.5-4B",
+  "gpu": "NVIDIA RTX A4000 (esther)",
+  "context_tokens": 4096,
+  "eval_positions": 128,
+  "frame": {
+    "sink_tokens": 128,
+    "recent_tokens": 256,
+    "block_size": 16,
+    "block_mean_quant": "INT4 symmetric (Water quant_kv.py)"
+  },
+  "layers_patched": [3, 7, 11, 15, 19, 23, 27, 31],
+  "lean_theorem": "Water.KV.SealedBitplane.bms_blockwise_mean_fallback_bound",
+  "end_to_end": [
+    {
+      "active_v_pct": 2.0,
+      "skipped_v_pct": 98.0,
+      "prune_kl": 0.016462,
+      "prune_top1_pct": 96.88,
+      "mean_fallback_kl": 0.004728,
+      "mean_fallback_top1_pct": 97.66,
+      "kl_reduction": 3.48
+    },
+    {
+      "active_v_pct": 5.0,
+      "skipped_v_pct": 95.0,
+      "prune_kl": 0.006995,
+      "prune_top1_pct": 97.66,
+      "mean_fallback_kl": 0.002031,
+      "mean_fallback_top1_pct": 98.44,
+      "kl_reduction": 3.44
+    },
+    {
+      "active_v_pct": 10.0,
+      "skipped_v_pct": 90.0,
+      "prune_kl": 0.003551,
+      "prune_top1_pct": 99.22,
+      "mean_fallback_kl": 0.001177,
+      "mean_fallback_top1_pct": 99.22,
+      "kl_reduction": 3.02
+    },
+    {
+      "active_v_pct": 20.0,
+      "skipped_v_pct": 80.0,
+      "prune_kl": 0.001767,
+      "prune_top1_pct": 98.44,
+      "mean_fallback_kl": 0.000654,
+      "mean_fallback_top1_pct": 99.22,
+      "kl_reduction": 2.70
+    }
+  ],
+  "per_layer_k_haar4_energy_ratio": {
+    "3": 1.48,
+    "19": 1.64,
+    "31": 1.51
+  }
+}
