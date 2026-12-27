@@ -257,53 +257,44 @@ def decode_bars_svg(rows: List[dict]) -> str:
     return _svg(w, h, "Measured RTX 3090 decode speed by model", elems)
 
 
-def metal_svg(mac_rows: List[dict]) -> str:
-    w, h = CHART_W, 320
-    ml, mr, mt, mb = PLOT_ML, PLOT_MR, PLOT_MT, 82
-    pw, ph = w - ml - mr, h - mt - mb
+def decode_m5_bars_svg(mac_rows: List[dict]) -> str:
+    by_label = {r["label"]: r for r in mac_rows}
+    s, r4k, r32k = by_label["short*"], by_label["4k"], by_label["32k"]
+    groups = [
+        ("Muse 30B (3.0b), edit code", [
+            ("1.3k prompt", s["edit"]),
+            ("4k prompt", r4k["edit"]),
+            ("32k prompt", r32k["edit"]),
+        ]),
+        ("Muse 30B (3.0b), write", [
+            ("231-tok prompt", s["write"]),
+            ("4k prompt", r4k["write"]),
+            ("32k prompt", r32k["write"]),
+        ]),
+    ]
+    w, h = CHART_W, 326
+    ml, mr, mt, mb = 216, PLOT_MR, 16, 36
+    pw = w - ml - mr
     ymax = 64.0
-    px = lambda i: ml + ((i + 0.5) / len(mac_rows)) * pw
-    py = lambda v: mt + (1.0 - v / ymax) * ph
+    px = lambda v: ml + (v / ymax) * pw
 
-    elems = []
-    elems.extend(_grid_y(ml, w - mr, [(yt, str(yt)) for yt in (0, 16, 32, 48, 64)], py))
-    elems.extend(_axes(ml, mt, w - mr, h - mb))
-    elems.extend(_axis_titles(ml, pw, mt, ph, h, "", "Decode (tok/s)"))
-
-    def fmt_s(sec: float) -> str:
-        return f"{sec / 60:.0f}m" if sec >= 120 else (f"{sec:.1f}s" if sec >= 1.0 else f"{sec:.2f}s")
-
-    for series_key, color, label in (("edit", "var(--or-accent)", "Edit"), ("write", "var(--or-text)", "Write")):
-        d = " ".join(f'{"M" if i == 0 else "L"}{px(i):.1f},{py(r[series_key]):.1f}' for i, r in enumerate(mac_rows))
-        elems.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{LINE_W}"/>')
-        for i, r in enumerate(mac_rows):
-            x, y = px(i), py(r[series_key])
-            lo, hi = r[f"{series_key}_min"], r[f"{series_key}_max"]
-            if series_key == "write" and r[series_key] < 10:
-                tx, ty, anchor = x + 10, y + 3.5, "start"
-            else:
-                tx, ty, anchor = x, y + (-12 if series_key == "edit" else 18), "middle"
+    elems = _grid_x(mt, h - mb, [(xt, str(xt)) for xt in (0, 16, 32, 48, 64)], px)
+    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 4}" text-anchor="middle" class="svg-axis-label">tok/s</text>')
+    y = mt + 14
+    for gname, items in groups:
+        elems.append(f'<text x="{ml}" y="{y:.1f}" class="svg-tick">{escape(gname)}</text>')
+        y += 22
+        for label, val in items:
+            bw = max(2.0, (val / ymax) * pw)
             elems.append(
-                f'<g><title>{label} at {r["label"]}: median {r[series_key]:.1f} tok/s (range {lo:.1f} to {hi:.1f})</title>'
-                f'<line x1="{x:.1f}" y1="{py(lo):.1f}" x2="{x:.1f}" y2="{py(hi):.1f}" stroke="{color}" stroke-width="{ERROR_W}" stroke-opacity="{ERROR_OPACITY}"/>'
-                f'{_circle(x, y, color)}'
-                f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{r[series_key]:.1f}</text></g>'
+                f'<g><title>{escape(gname)} ({escape(label)}): {val:.1f} tok/s</title>'
+                f'<text x="{ml - 12}" y="{y + 4:.1f}" text-anchor="end" class="svg-pt">{escape(label)}</text>'
+                f'<rect x="{ml}" y="{y - BAR_H / 2:.1f}" width="{bw:.1f}" height="{BAR_H:.1f}" fill="var(--or-accent)"/>'
+                f'<text x="{ml + bw + 8:.1f}" y="{y + 4:.1f}" class="svg-val">{val:.0f}</text></g>'
             )
-
-    elems.append(_legend(w - mr - 8, mt + 14, [
-        ("circle", "var(--or-accent)", "Edit"),
-        ("circle", "var(--or-text)", "Write"),
-    ]))
-
-    elems.append(f'<text x="{ml - 10}" y="{h - mb + 44}" text-anchor="end" class="svg-tick">First run</text>')
-    elems.append(f'<text x="{ml - 10}" y="{h - mb + 62}" text-anchor="end" class="svg-tick">Cached</text>')
-    for i, r in enumerate(mac_rows):
-        x = px(i)
-        elems.append(f'<text x="{x:.1f}" y="{h - mb + 20}" text-anchor="middle" class="svg-pt">{escape(r["label"])}</text>')
-        elems.append(f'<text x="{x:.1f}" y="{h - mb + 44}" text-anchor="middle" class="svg-tick">{fmt_s(r["cold_s"])}</text>')
-        elems.append(f'<text x="{x:.1f}" y="{h - mb + 62}" text-anchor="middle" class="svg-tick">{fmt_s(r["reused_s"])}</text>')
-
-    return _svg(w, h, "Muse Glimmer 30B edit and write decode speed across prompt lengths on Apple M5 16 GB", elems)
+            y += 38
+        y += 14
+    return _svg(w, h, "Measured Apple M5 16 GB decode speed for Muse 30B 3.0b up to 32k context", elems)
 
 
 def family_kl_svg(title: str, pts: List[dict]) -> str:

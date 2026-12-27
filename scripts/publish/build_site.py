@@ -11,7 +11,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from site_charts import decode_bars_svg, family_kl_svg, fit_plate, metal_svg, pareto_svg  # noqa: E402
+from site_charts import decode_bars_svg, decode_m5_bars_svg, family_kl_svg, fit_plate, pareto_svg  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "benchmarks" / "results"
@@ -349,6 +349,21 @@ def main() -> None:
         f'</article>'
     )
 
+    speed_plate = (
+        f'<article class="plate" id="speed">'
+        f'<header class="plate-head">'
+        f'<span class="plate-title-row"><span>Decode Speed</span>'
+        f'{info_tip("speed", "Decode Speed", ["* Embeddings in system RAM.", "† Speculative drafting.", "Apple M5: Muse 30B (3.0b) in-memory runs."])}</span>'
+        f'<span>Tokens/sec</span></header>'
+        f'<div class="tab-bar" role="tablist" aria-label="Hardware">'
+        f'<button type="button" role="tab" class="tab-btn" data-tab="rtx3090" aria-selected="true">RTX 3090</button>'
+        f'<button type="button" role="tab" class="tab-btn" data-tab="m5" aria-selected="false">Apple M5 16 GB</button>'
+        f'</div>'
+        f'<div class="tab-panel" role="tabpanel" data-panel="rtx3090"><div class="plate-body">{decode_bars_svg(rows)}</div></div>'
+        f'<div class="tab-panel" role="tabpanel" data-panel="m5" hidden><div class="plate-body">{decode_m5_bars_svg(mac)}</div></div>'
+        f'</article>'
+    )
+
     bench = f"""<main class="bench-shell">
         <div class="bench-main">
             <header class="masthead">
@@ -358,13 +373,7 @@ def main() -> None:
 
             {pareto_plate}
 
-            {plate("speed", "Decode Speed", "RTX 3090",
-                   decode_bars_svg(rows),
-                   ["* Embeddings in system RAM.", "† Speculative drafting."])}
-
-            {plate("metal", "Apple M5 Context Scaling", "Muse 30B 3.0b, 16 GB",
-                   metal_svg(mac),
-                   ["Decode speed after prompt loads.", "Rows show time to first token (empty vs cached prefix).", "short*: 1,287 tokens (edit), 231 (write).", "261k first run swapped 1.4 GB to SSD."])}
+            {speed_plate}
 
             <details class="raw-drawer" id="raw">
                 <summary><span>Raw Table</span><span>10 families / {len(rows)} packs</span></summary>
@@ -382,7 +391,6 @@ def main() -> None:
                 <ul class="blog-toc-list">
                     <li class="blog-toc-item"><a href="#pareto" class="is-active">KL vs Size</a></li>
                     <li class="blog-toc-item"><a href="#speed">Decode Speed</a></li>
-                    <li class="blog-toc-item"><a href="#metal">Apple M5 Context</a></li>
                     <li class="blog-toc-item"><a href="#raw">Raw Table</a></li>
                 </ul>
             </nav>
@@ -396,13 +404,15 @@ def main() -> None:
     </main>
     <script>
         (function () {{
-            var tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
-            var tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
-            tabBtns.forEach(function (btn) {{
-                btn.addEventListener("click", function () {{
-                    var target = btn.getAttribute("data-tab");
-                    tabBtns.forEach(function (b) {{ b.setAttribute("aria-selected", b === btn ? "true" : "false"); }});
-                    tabPanels.forEach(function (p) {{ p.hidden = p.getAttribute("data-panel") !== target; }});
+            Array.from(document.querySelectorAll(".plate")).forEach(function (card) {{
+                var btns = Array.from(card.querySelectorAll(".tab-btn"));
+                var panels = Array.from(card.querySelectorAll(".tab-panel"));
+                btns.forEach(function (btn) {{
+                    btn.addEventListener("click", function () {{
+                        var target = btn.getAttribute("data-tab");
+                        btns.forEach(function (b) {{ b.setAttribute("aria-selected", b === btn ? "true" : "false"); }});
+                        panels.forEach(function (p) {{ p.hidden = p.getAttribute("data-panel") !== target; }});
+                    }});
                 }});
             }});
             if (!("IntersectionObserver" in window)) return;
