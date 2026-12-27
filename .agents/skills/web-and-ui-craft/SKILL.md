@@ -44,5 +44,5 @@ description: Build and maintain the OhRats Water MPA web UI and zero-dependency 
 - Keep value+unit pairs non-wrapping (`white-space: nowrap`, `font-variant-numeric: tabular-nums`) and ensure SVG chart labels never overlap.
 - Use spacing tokens (`--or-space-xs/sm/md/lg/xl`) instead of arbitrary magic-number paddings or `max-width` caps.
 - Prefer native web platform primitives: native Popover API (`popover="auto"`), native `<dialog>` with `@starting-style`, and `AbortController` signals for event cleanup. Use `light-dark()` only inside documents that explicitly declare `color-scheme: light dark` (Water app); on OhRats public pages driven by `theme.js` (`html.dark`), use `--or-*` color tokens directly.
-- Visually inspect a real headless Chrome screenshot (`read_file` on the PNG) for every UI, CSS, or chart change, including opened popovers and alternate tabs.
+- Visually inspect screenshots using `Bun.WebView` (`new Bun.WebView({ width, height })`, `view.navigate(...)`, `view.click(...)`, `await view.screenshot()`, saved with `Bun.write(...)` and read via `read_file`) for every UI, CSS, or chart change, including opened popovers, alternate tabs, and theme toggle states.
 - Serve built static assets with `Cache-Control: no-cache` so rebuilds appear immediately.
