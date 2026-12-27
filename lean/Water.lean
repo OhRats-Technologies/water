@@ -7,6 +7,7 @@ import Water.Codec.Preconditioning
 import Water.Codec.OperatingPoints
 import Water.Codec.TestChannel
 import Water.Codec.ErrorFeedback
+import Water.Codec.ErrorCancellation
 import Water.Codec.PromptSwitch
 import Water.Routing.Calibration
 import Water.KV.BitplaneAttention
