@@ -70,7 +70,7 @@
             --info-clip: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
             position: relative; width: 15px; height: 15px; padding: 0; border: 0;
             background: color-mix(in srgb, var(--or-border) 70%, transparent);
-            color: light-dark(#7d5d43, #b28d6b);
+            color: var(--or-text-muted);
             clip-path: var(--info-clip); display: inline-grid; place-items: center;
             cursor: pointer; flex-shrink: 0; transition: background-color 0.14s ease, color 0.14s ease;
         }
@@ -94,7 +94,7 @@
             content: ""; position: absolute; inset: 1px; z-index: -1;
             background:
                 linear-gradient(color-mix(in srgb, var(--or-border) 55%, transparent), color-mix(in srgb, var(--or-border) 55%, transparent)) 5px 0 / 1px 100% no-repeat,
-                light-dark(#f8f6f0, #272729);
+                var(--or-surface, var(--or-bg));
             clip-path: var(--tip-clip);
         }
         .info-tip[popover]:popover-open { opacity: 1; transform: translateY(0); }
