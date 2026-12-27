@@ -71,16 +71,26 @@ def pair_factor(second_moment: torch.Tensor, ridge: float) -> Tuple[torch.Tensor
     """
     n = second_moment.shape[0]
     assert n % 2 == 0
-    h = second_moment.double()
-    h = h + torch.eye(n, dtype=h.dtype, device=h.device) * (ridge * h.diagonal().mean())
+    h = second_moment.double().clone()
+    h.diagonal().add_(ridge * h.diagonal().mean())
     upper = torch.linalg.cholesky(h.flip(0, 1)).flip(0, 1)
+    del h
     nb = n // 2
-    pivots = torch.stack([upper[2 * k : 2 * k + 2, 2 * k : 2 * k + 2] for k in range(nb)])
-    mix = torch.empty_like(upper)
-    for k in range(nb):
-        cols = slice(2 * k, 2 * k + 2)
-        mix[:, cols] = torch.linalg.solve_triangular(pivots[k], upper[:, cols], upper=True, left=False)
-    return mix.float(), (pivots @ pivots.transpose(1, 2)).float()
+    idx = torch.arange(nb, device=upper.device)
+    a = upper[2 * idx, 2 * idx]
+    b = upper[2 * idx, 2 * idx + 1]
+    c = upper[2 * idx + 1, 2 * idx + 1]
+    # Exact 2x2 pivot products P P^T where P = [[a, b], [0, c]]:
+    d00 = a * a + b * b
+    d01 = b * c
+    d11 = c * c
+    D = torch.stack([torch.stack([d00, d01], dim=-1), torch.stack([d01, d11], dim=-1)], dim=-2).float()
+    # Solve X @ P = upper in-place across all nb 2-column blocks (zero Python loop, zero extra 3.2 GB buffer):
+    upper[:, 0::2].div_(a[None, :])
+    upper[:, 1::2].sub_(upper[:, 0::2] * b[None, :]).div_(c[None, :])
+    mix = upper.float()
+    del upper
+    return mix, D
 
 
 @torch.no_grad()
