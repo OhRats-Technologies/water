@@ -1,5 +1,6 @@
 import Water.WaterFill
 import Water.Allocation.EnergyDensity
+import Water.KV.BitplaneAttention
 import Mathlib
 
 /-! # Sealed-Block Lookup-Free Bit-Plane KV Compression
@@ -202,5 +203,130 @@ theorem kv_heterogeneous_strictly_beats_uniform {ι : Type*} [Fintype ι] [Nonem
   apply hne
   have h2 : w i * c = w j * c := by simpa using heq
   exact mul_right_cancel₀ hc.ne' h2
+
+/-! ## 5. Certified Mean-Only Value Fallback -/
+
+section MeanOnlyValueFallback
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Single-block certified mean-only value fallback bound**:
+replacing a block's `B` value vectors `v t` with the single block mean `μ`
+(reading zero per-token value payloads) incurs vector norm error at most
+`(∑ t, p t) * R`, where `R` bounds the centered residual norms `‖v t - μ‖`. -/
+theorem bms_mean_only_value_error_bound {B : ℕ}
+    (p : Fin B → ℝ) (v : Fin B → E) (μ : E) (R : ℝ)
+    (hp : ∀ t, 0 ≤ p t) (hv : ∀ t, ‖v t - μ‖ ≤ R) :
+    ‖(∑ t : Fin B, p t • v t) - (∑ t : Fin B, p t) • μ‖ ≤ (∑ t : Fin B, p t) * R := by
+  have hdiff :
+      (∑ t : Fin B, p t • v t) - (∑ t : Fin B, p t) • μ =
+        ∑ t : Fin B, p t • (v t - μ) := by
+    rw [Finset.sum_smul, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    rw [smul_sub]
+  rw [hdiff]
+  calc
+    ‖∑ t : Fin B, p t • (v t - μ)‖ ≤ ∑ t : Fin B, ‖p t • (v t - μ)‖ := norm_sum_le _ _
+    _ = ∑ t : Fin B, p t * ‖v t - μ‖ := by
+        refine Finset.sum_congr rfl fun t _ => ?_
+        rw [norm_smul, Real.norm_of_nonneg (hp t)]
+    _ ≤ ∑ t : Fin B, p t * R := by
+        refine Finset.sum_le_sum fun t _ => ?_
+        exact mul_le_mul_of_nonneg_left (hv t) (hp t)
+    _ = (∑ t : Fin B, p t) * R := (Finset.sum_mul _ _ _).symm
+
+/-- **Multi-block certified mean-only value fallback bound**:
+evaluating full value vectors only on active blocks `b ∈ A` and substituting
+the block mean `(∑ t, p b t) • μ b` on inactive blocks `b ∈ Aᶜ` incurs total
+output norm error at most `∑ b ∈ Aᶜ, (∑ t, p b t) * R b`, with no
+renormalization factor of 2 and no dependence on query dimension `D`. -/
+theorem bms_blockwise_mean_fallback_bound {M B : ℕ}
+    (p : Fin M → Fin B → ℝ) (v : Fin M → Fin B → E) (μ : Fin M → E)
+    (A : Finset (Fin M)) (R : Fin M → ℝ)
+    (hp : ∀ b t, 0 ≤ p b t) (hv : ∀ b t, ‖v b t - μ b‖ ≤ R b) :
+    ‖(∑ b : Fin M, ∑ t : Fin B, p b t • v b t) -
+        ((∑ b ∈ A, ∑ t : Fin B, p b t • v b t) +
+          (∑ b ∈ Aᶜ, (∑ t : Fin B, p b t) • μ b))‖ ≤
+      ∑ b ∈ Aᶜ, (∑ t : Fin B, p b t) * R b := by
+  have hsplit :
+      (∑ b : Fin M, ∑ t : Fin B, p b t • v b t) -
+          ((∑ b ∈ A, ∑ t : Fin B, p b t • v b t) +
+            (∑ b ∈ Aᶜ, (∑ t : Fin B, p b t) • μ b)) =
+        ∑ b ∈ Aᶜ, ((∑ t : Fin B, p b t • v b t) - (∑ t : Fin B, p b t) • μ b) := by
+    have h := Finset.sum_add_sum_compl A (fun b : Fin M => ∑ t : Fin B, p b t • v b t)
+    rw [← h, Finset.sum_sub_distrib]
+    abel
+  rw [hsplit]
+  calc
+    ‖∑ b ∈ Aᶜ, ((∑ t : Fin B, p b t • v b t) - (∑ t : Fin B, p b t) • μ b)‖
+      ≤ ∑ b ∈ Aᶜ, ‖(∑ t : Fin B, p b t • v b t) - (∑ t : Fin B, p b t) • μ b‖ :=
+        norm_sum_le _ _
+    _ ≤ ∑ b ∈ Aᶜ, (∑ t : Fin B, p b t) * R b := by
+        refine Finset.sum_le_sum fun b _ => ?_
+        exact bms_mean_only_value_error_bound (p b) (v b) (μ b) (R b) (hp b) (hv b)
+
+/-- **Mean-only fallback strictly tightens renormalized tail pruning**:
+whenever the dropped-block residual radius satisfies `R < 2 * Vmax` (in particular
+whenever `R ≤ Vmax` and `0 < Vmax`) and inactive mass `δ > 0`, keeping the block
+mean yields a strictly smaller certified error bound than dropping the block and
+renormalizing (`2 * δ * Vmax`). -/
+theorem bms_mean_fallback_strictly_beats_pruning (δ R Vmax : ℝ)
+    (hδ : 0 < δ) (hR : R < 2 * Vmax) :
+    δ * R < 2 * δ * Vmax := by
+  nlinarith
+
+end MeanOnlyValueFallback
+
+/-! ## 6. Progressive Multi-Stage Bit-Plane Key Screening -/
+
+/-- **Exact Stage-2+ bit-plane residual logit bound**:
+for any query `q`, nonnegative stage scale `a`, plane weights `w`, and binary
+planes `K`, the residual dot product `|∑ d, q d * (a * ∑ p, w p * boolSign (K p d))|`
+is bounded by `a * (∑ d, |q d|) * (∑ p, |w p|)`. -/
+theorem bitplane_residual_stage_bound {D P : ℕ}
+    (q : Fin D → ℝ) (a : ℝ) (w : Fin P → ℝ) (K : Fin P → Fin D → Bool)
+    (ha : 0 ≤ a) :
+    |∑ d : Fin D, q d * (a * ∑ p : Fin P, w p * Water.KV.BitplaneAttention.boolSign (K p d))| ≤
+      a * (∑ d : Fin D, |q d|) * (∑ p : Fin P, |w p|) := by
+  have hsign : ∀ b : Bool, |Water.KV.BitplaneAttention.boolSign b| = 1 := by
+    intro b; cases b <;> norm_num [Water.KV.BitplaneAttention.boolSign]
+  have hinner : ∀ d : Fin D,
+      |∑ p : Fin P, w p * Water.KV.BitplaneAttention.boolSign (K p d)| ≤ ∑ p : Fin P, |w p| := by
+    intro d
+    calc
+      |∑ p : Fin P, w p * Water.KV.BitplaneAttention.boolSign (K p d)|
+        ≤ ∑ p : Fin P, |w p * Water.KV.BitplaneAttention.boolSign (K p d)| :=
+          Finset.abs_sum_le_sum_abs _ _
+      _ = ∑ p : Fin P, |w p| := by
+          refine Finset.sum_congr rfl fun p _ => ?_
+          rw [abs_mul, hsign, mul_one]
+  calc
+    |∑ d : Fin D, q d * (a * ∑ p : Fin P, w p * Water.KV.BitplaneAttention.boolSign (K p d))|
+      ≤ ∑ d : Fin D,
+          |q d * (a * ∑ p : Fin P, w p * Water.KV.BitplaneAttention.boolSign (K p d))| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ = ∑ d : Fin D,
+          |q d| * (a * |∑ p : Fin P, w p * Water.KV.BitplaneAttention.boolSign (K p d)|) := by
+        refine Finset.sum_congr rfl fun d _ => ?_
+        rw [abs_mul, abs_mul, abs_of_nonneg ha]
+    _ ≤ ∑ d : Fin D, |q d| * (a * ∑ p : Fin P, |w p|) := by
+        refine Finset.sum_le_sum fun d _ => ?_
+        exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hinner d) ha) (abs_nonneg _)
+    _ = (∑ d : Fin D, |q d|) * (a * ∑ p : Fin P, |w p|) := (Finset.sum_mul _ _ _).symm
+    _ = a * (∑ d : Fin D, |q d|) * (∑ p : Fin P, |w p|) := by ring
+
+/-- **Certified soundness of progressive Stage-1 bit-plane key screening**:
+if the Stage-1 coarse logit `s_coarse` plus the certified Stage-2+ residual bound
+`ε` falls at least `τ` below a lower bound `s_ref ≤ M_exact` on the maximum exact
+logit, then the true exact logit `s_exact` is guaranteed to satisfy
+`Real.exp (s_exact - M_exact) ≤ Real.exp (-τ)`. -/
+theorem progressive_key_screening_sound
+    (s_coarse s_res s_ref M_exact ε τ : ℝ)
+    (hres : |s_res| ≤ ε) (href : s_ref ≤ M_exact)
+    (hscreen : s_coarse + ε ≤ s_ref - τ) :
+    Real.exp ((s_coarse + s_res) - M_exact) ≤ Real.exp (-τ) := by
+  have hupper : s_res ≤ ε := (abs_le.mp hres).2
+  apply Real.exp_le_exp.mpr
+  linarith
 
 end Water.KV.SealedBitplane
