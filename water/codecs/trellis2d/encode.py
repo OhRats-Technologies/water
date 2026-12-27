@@ -10,7 +10,7 @@ import torch
 
 from water.codecs.cpu_reference import load_codebooks
 from water.codecs.quantize import _solve_kfac_scales
-from water.codecs.trellis2d.feedback import BLOCK, best_row_scale, block_factor, encode_blocks
+from water.codecs.trellis2d.feedback import BLOCK, best_row_scale, block_factor, encode_blocks, lane_pair_order, pair_factor
 from water.codecs.rht import get_rht_perm, get_rht_signs, largest_pow2_divisor, rht_fwd
 
 RATE_SPECS = {
@@ -196,6 +196,87 @@ FUSED = (
 
 
 @torch.no_grad()
+def viterbi_encode_2d_ps_feedback(
+    base_tgt: torch.Tensor,
+    wp_blk: torch.Tensor,
+    M_in: torch.Tensor,
+    D_in: torch.Tensor,
+    cb: torch.Tensor,
+    n_states: int,
+    n_branches: int,
+    chunk_size: int = 4096,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Exact Per-Survivor Pair-Feedback Viterbi (PS-B2) over one 32-column MMA lane group.
+
+    `base_tgt`, `wp_blk`: `(B, 2_halves, 16_pairs, 2)` where `B = n_m32 * 2_mtiles * 8_gids`.
+    `M_in`: `(16, 2, 16, 2)` unit upper 2x2-block triangular intra-lane feedback matrix.
+    `D_in`: `(16, 2, 2)` SPD 2x2 Schur-complement pivots.
+    Returns `(branches, decoded_pairs)` with shapes `(B, 32)` int32 and `(B, 2, 16, 2)` float32.
+    """
+    B = base_tgt.shape[0]
+    dev = base_tgt.device
+    cb_sb = cb.reshape(n_states, n_branches, 2)
+    k_per_next = n_branches // n_states
+    s_arange = torch.arange(n_states, device=dev)[None, :]
+
+    branches_all = torch.empty((B, 32), device=dev, dtype=torch.int32)
+    decoded_all = torch.empty((B, 2, 16, 2), device=dev, dtype=torch.float32)
+
+    for b0 in range(0, B, chunk_size):
+        b1 = min(B, b0 + chunk_size)
+        bsz = b1 - b0
+        bt = base_tgt[b0:b1]
+        wp = wp_blk[b0:b1]
+        dp = torch.full((bsz, n_states), 1e9, device=dev, dtype=torch.float32)
+        dp[:, 0] = 0.0
+        surv_err = torch.zeros((bsz, n_states, 2, 16, 2), device=dev, dtype=torch.float32)
+        back_s = torch.empty((32, bsz, n_states), device=dev, dtype=torch.int16)
+        back_br = torch.empty((32, bsz, n_states), device=dev, dtype=torch.int16)
+        b_idx = torch.arange(bsz, device=dev)[:, None]
+
+        for t in range(32):
+            s_pair = t >> 1
+            half = t & 1
+            D_s = D_in[s_pair]  # (2, 2)
+            if s_pair == 0:
+                z = bt[:, half, 0][:, None, :].expand(bsz, n_states, 2)
+            else:
+                fb = torch.einsum("bujc,jcd->bud", surv_err[:, :, half, :s_pair, :], M_in[:s_pair, :, s_pair, :])
+                z = bt[:, half, s_pair][:, None, :] + fb  # (bsz, n_states, 2)
+            zD = z @ D_s  # (bsz, n_states, 2)
+            z_norm2 = (zD * z).sum(dim=-1, keepdim=True)  # (bsz, n_states, 1)
+            cbD = cb_sb @ D_s  # (n_states, n_branches, 2)
+            cb_norm2 = (cbD * cb_sb).sum(dim=-1)  # (n_states, n_branches)
+            cross = torch.einsum("buc,uvc->buv", zD, cb_sb)  # (bsz, n_states, n_branches)
+            dist = z_norm2 + cb_norm2[None, :, :] - 2.0 * cross
+            cost = (dp[:, :, None] + dist).reshape(bsz, n_states, k_per_next, n_states).reshape(
+                bsz, n_states * k_per_next, n_states
+            )
+            dp, arg = cost.min(dim=1)
+            prev_s = arg // k_per_next
+            q_idx = arg - prev_s * k_per_next
+            br_idx = q_idx * n_states + s_arange
+            back_s[t] = prev_s.to(torch.int16)
+            back_br[t] = br_idx.to(torch.int16)
+
+            new_err = surv_err[b_idx, prev_s]
+            q_ch = cb_sb[prev_s, br_idx]  # (bsz, n_states, 2)
+            new_err[:, :, half, s_pair, :] = wp[:, half, s_pair][:, None, :] - q_ch
+            surv_err = new_err
+
+        cur = dp.argmin(dim=1)
+        b_ar = torch.arange(bsz, device=dev)
+        for t in range(31, -1, -1):
+            ps = back_s[t, b_ar, cur].long()
+            br = back_br[t, b_ar, cur].long()
+            branches_all[b0:b1, t] = br.to(torch.int32)
+            decoded_all[b0:b1, t & 1, t >> 1, :] = cb_sb[ps, br]
+            cur = ps
+
+    return branches_all, decoded_all
+
+
+@torch.no_grad()
 def _encode_with_feedback(
     x: torch.Tensor, second_moment: torch.Tensor, ridge: float, rate: float, cb: Optional[torch.Tensor],
     packed: torch.Tensor, lanes: Tuple[torch.Tensor, torch.Tensor], words_of: Callable[[torch.Tensor, float], torch.Tensor],
@@ -203,7 +284,9 @@ def _encode_with_feedback(
 ) -> Tuple[torch.Tensor, float]:
     """Fill `packed` with `x` (N, K), unit RMS rows in the transformed domain. Returns a factor for each row's scale.
 
-    `words_of(symbols, rate)` lays symbols `(tiles, 1, 2, 32, 32)` out as the kernels of this matrix read them.
+    For Trellis2D rates (`cb is not None`), uses exact Per-Survivor Pair-Feedback Viterbi (PS-B2)
+    over the 4 independent 32-column MMA warp lanes per 128-column tile, preserving the exact
+    stored format and inference kernels.
     """
     from water.codecs.codegen import CODEC_SPECS, pack_scalar_rht_pairs
 
@@ -213,33 +296,68 @@ def _encode_with_feedback(
         wide = torch.eye(padded, device=x.device) * second_moment.diagonal().mean()
         wide[:K, :K] = second_moment
         second_moment = wide
-    mix, _ = block_factor(second_moment, ridge)
-    gains, step = [], 1.0
+
+    if cb is None:
+        mix, _ = block_factor(second_moment, ridge)
+        gains, step = [], 1.0
+        for r0 in range(0, N, rows_at_once):
+            part = x[r0 : r0 + rows_at_once]
+            full = torch.zeros((-(-part.shape[0] // 32) * 32, padded), device=x.device)
+            full[: part.shape[0], :K] = part
+            m0, m = r0 // 32, full.shape[0] // 32
+
+            def encode_scalar(target: torch.Tensor, k: int) -> torch.Tensor:
+                nonlocal step
+                tiles = target.reshape(m, 2, 16, 64, 2)
+                seqs = tiles[:, :, r_idx, c_idx]
+                words, step = pack_scalar_rht_pairs(seqs[:, None], spec.bits_per_weight)
+                unit, top = step / float(1 << (spec.bits_per_weight - 1)), (1 << (spec.bits_per_weight - 1)) - 1
+                pairs = torch.round(seqs / unit).clamp(-top, top) * unit
+                packed[m0 : m0 + m, k] = words[:, 0].cpu()
+                out = torch.empty_like(tiles)
+                out[:, :, r_idx, c_idx] = pairs
+                return out.reshape_as(target)
+
+            decoded = encode_blocks(full, mix, encode_scalar)
+            gains.append(best_row_scale(full, decoded, second_moment)[: part.shape[0]])
+        return torch.cat(gains), step
+
+    # Exact Per-Survivor Pair-Feedback Viterbi (PS-B2) in MMA lane order (zero format change).
+    perm, inv_perm = lane_pair_order(padded, x.device)
+    Hp = second_moment.index_select(0, perm).index_select(1, perm)
+    mix2, D2 = pair_factor(Hp, ridge)
+    n_k128 = padded // BLOCK
+    gains = []
     for r0 in range(0, N, rows_at_once):
         part = x[r0 : r0 + rows_at_once]
         full = torch.zeros((-(-part.shape[0] // 32) * 32, padded), device=x.device)
         full[: part.shape[0], :K] = part
         m0, m = r0 // 32, full.shape[0] // 32
-
-        def encode(target: torch.Tensor, k: int) -> torch.Tensor:
-            nonlocal step
-            tiles = target.reshape(m, 2, 16, 64, 2)
-            seqs = tiles[:, :, r_idx, c_idx]
-            if cb is None:
-                words, step = pack_scalar_rht_pairs(seqs[:, None], spec.bits_per_weight)
-                unit, top = step / float(1 << (spec.bits_per_weight - 1)), (1 << (spec.bits_per_weight - 1)) - 1
-                pairs = torch.round(seqs / unit).clamp(-top, top) * unit
-            else:
-                branches, chosen = viterbi_encode_2d(seqs.reshape(-1, 32, 2), cb, spec.n_states, spec.n_branches)
-                words, pairs = words_of(branches.reshape(m, 1, 2, 32, 32), rate), cb[chosen.long()].reshape(seqs.shape)
-            packed[m0 : m0 + m, k] = words[:, 0].cpu()
-            out = torch.empty_like(tiles)
-            out[:, :, r_idx, c_idx] = pairs
-            return out.reshape_as(target)
-
-        decoded = encode_blocks(full, mix, encode)
+        Wp = full.index_select(1, perm)
+        dec_p = torch.empty_like(Wp)
+        err_p = torch.zeros_like(Wp)
+        for blk in range(n_k128):
+            br_tile = torch.empty((m, 1, 2, 32, 32), device=x.device, dtype=torch.int32)
+            for tid_g in range(4):
+                g_idx = blk * 4 + tid_g
+                sl = slice(g_idx * 32, (g_idx + 1) * 32)
+                before = g_idx * 32
+                base_tgt = Wp[:, sl] if before == 0 else Wp[:, sl] + err_p[:, :before] @ mix2[:before, sl]
+                M_in = mix2[sl, sl].reshape(16, 2, 16, 2)
+                D_in = D2[g_idx * 16 : (g_idx + 1) * 16]
+                # Shape (m, 2_mtiles, 2_halves(0/8), 8_gids, 16_pairs, 2_xy) -> (m*2*8, 2_halves, 16_pairs, 2_xy)
+                bt_pair = base_tgt.reshape(m, 2, 2, 8, 16, 2).permute(0, 1, 3, 2, 4, 5).reshape(-1, 2, 16, 2)
+                wp_pair = Wp[:, sl].reshape(m, 2, 2, 8, 16, 2).permute(0, 1, 3, 2, 4, 5).reshape(-1, 2, 16, 2)
+                br_g, q_pair = viterbi_encode_2d_ps_feedback(bt_pair, wp_pair, M_in, D_in, cb, spec.n_states, spec.n_branches)
+                # Place branches into lanes (gid*4 + tid_g)
+                br_tile[:, 0, :, tid_g::4, :] = br_g.reshape(m, 2, 8, 32)
+                q_blk = q_pair.reshape(m, 2, 8, 2, 16, 2).permute(0, 1, 3, 2, 4, 5).reshape(m * 32, 32)
+                dec_p[:, sl] = q_blk
+                err_p[:, sl] = Wp[:, sl] - q_blk
+            packed[m0 : m0 + m, blk] = words_of(br_tile, rate)[:, 0].cpu()
+        decoded = dec_p.index_select(1, inv_perm)
         gains.append(best_row_scale(full, decoded, second_moment)[: part.shape[0]])
-    return torch.cat(gains), step
+    return torch.cat(gains), 1.0
 
 
 @torch.no_grad()

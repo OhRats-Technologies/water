@@ -48,6 +48,42 @@ def encode_blocks(x: torch.Tensor, mix: torch.Tensor, encode: Callable[[torch.Te
 
 
 @torch.no_grad()
+def lane_pair_order(n_cols: int, device: torch.device) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Column permutation grouping each 128-col tile into its 4 independent 32-col MMA warp lanes,
+    ordered by exact Viterbi step `s_pair = 0..15`. Returns `(perm, inv_perm)`."""
+    assert n_cols % BLOCK == 0, f"Expected multiple of {BLOCK}, got {n_cols}"
+    col_order = []
+    for blk in range(n_cols // BLOCK):
+        for tid_g in range(4):
+            for sub in range(8):
+                for off in (tid_g, tid_g + 4):
+                    pair = blk * 64 + sub * 8 + off
+                    col_order.extend([2 * pair, 2 * pair + 1])
+    perm = torch.tensor(col_order, dtype=torch.long, device=device)
+    return perm, torch.argsort(perm)
+
+
+@torch.no_grad()
+def pair_factor(second_moment: torch.Tensor, ridge: float) -> Tuple[torch.Tensor, torch.Tensor]:
+    """2x2 block upper-triangular factor `(M, D)` of `H + ridge * mean(diag H) * I`.
+
+    `M` has shape `(n, n)` with `I_2` on the 2x2 diagonal blocks; `D` has shape `(n // 2, 2, 2)`.
+    """
+    n = second_moment.shape[0]
+    assert n % 2 == 0
+    h = second_moment.double()
+    h = h + torch.eye(n, dtype=h.dtype, device=h.device) * (ridge * h.diagonal().mean())
+    upper = torch.linalg.cholesky(h.flip(0, 1)).flip(0, 1)
+    nb = n // 2
+    pivots = torch.stack([upper[2 * k : 2 * k + 2, 2 * k : 2 * k + 2] for k in range(nb)])
+    mix = torch.empty_like(upper)
+    for k in range(nb):
+        cols = slice(2 * k, 2 * k + 2)
+        mix[:, cols] = torch.linalg.solve_triangular(pivots[k], upper[:, cols], upper=True, left=False)
+    return mix.float(), (pivots @ pivots.transpose(1, 2)).float()
+
+
+@torch.no_grad()
 def best_row_scale(x: torch.Tensor, decoded: torch.Tensor, second_moment: torch.Tensor) -> torch.Tensor:
     """Factor of each decoded row that makes its loss smallest."""
     seen = decoded @ second_moment

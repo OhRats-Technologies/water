@@ -8,6 +8,7 @@ import Water.Codec.Preconditioning
 import Water.Codec.OperatingPoints
 import Water.Codec.TestChannel
 import Water.Codec.ErrorFeedback
+import Water.Codec.BlockRefinement
 import Water.Codec.ErrorCancellation
 import Water.Codec.ClosedLoop
 import Water.Codec.CorrectionLimits
