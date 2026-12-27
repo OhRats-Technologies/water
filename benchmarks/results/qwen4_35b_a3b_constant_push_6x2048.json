@@ -1,0 +1,167 @@
+{
+ "model": "Qwen4-35B-A3B",
+ "text": "6 pieces of 2048 tokens spread evenly over WikiText-2 test, the second half of each",
+ "method": "The original in BF16 with our 2-bit experts (m2.0d4.0) and an error added to the output matrix of every linear attention: that of Unsloth's UD-IQ1_S, its part along the mean input ('constant push'), the rest, and Gaussian noise with the same norm in every row, each draw with both signs. The best sharpening is chosen on the scored text.",
+ "runs": {
+  "our experts alone": {
+   "kl": 0.2808,
+   "median": 0.1112,
+   "top1": 79.77,
+   "entropy original/this": [
+    1.459,
+    1.446
+   ],
+   "best sharpening": 0.9,
+   "kl then": 0.2684,
+   "kl after removing the mean tilt of the other pieces": 0.2842,
+   "pieces": [
+    0.29,
+    0.269,
+    0.333,
+    0.274,
+    0.256,
+    0.264
+   ]
+  },
+  "+ their out": {
+   "kl": 0.2451,
+   "median": 0.1004,
+   "top1": 80.19,
+   "entropy original/this": [
+    1.459,
+    1.483
+   ],
+   "best sharpening": 0.95,
+   "kl then": 0.238,
+   "kl after removing the mean tilt of the other pieces": 0.2483,
+   "pieces": [
+    0.24,
+    0.249,
+    0.28,
+    0.251,
+    0.218,
+    0.232
+   ]
+  },
+  "+ their out, constant push only": {
+   "kl": 0.2466,
+   "median": 0.1009,
+   "top1": 80.51,
+   "entropy original/this": [
+    1.459,
+    1.472
+   ],
+   "best sharpening": 0.95,
+   "kl then": 0.2388,
+   "kl after removing the mean tilt of the other pieces": 0.2489,
+   "pieces": [
+    0.245,
+    0.247,
+    0.284,
+    0.252,
+    0.219,
+    0.233
+   ]
+  },
+  "+ their out, without constant push": {
+   "kl": 0.2781,
+   "median": 0.1114,
+   "top1": 79.46,
+   "entropy original/this": [
+    1.459,
+    1.445
+   ],
+   "best sharpening": 0.9,
+   "kl then": 0.2659,
+   "kl after removing the mean tilt of the other pieces": 0.2819,
+   "pieces": [
+    0.28,
+    0.269,
+    0.326,
+    0.281,
+    0.245,
+    0.269
+   ]
+  },
+  "+ noise 1": {
+   "kl": 0.287,
+   "median": 0.1162,
+   "top1": 78.9,
+   "entropy original/this": [
+    1.459,
+    1.451
+   ],
+   "best sharpening": 0.9,
+   "kl then": 0.2746,
+   "kl after removing the mean tilt of the other pieces": 0.2915,
+   "pieces": [
+    0.3,
+    0.271,
+    0.345,
+    0.287,
+    0.255,
+    0.264
+   ]
+  },
+  "+ noise 1 reversed": {
+   "kl": 0.2888,
+   "median": 0.1142,
+   "top1": 79.02,
+   "entropy original/this": [
+    1.459,
+    1.444
+   ],
+   "best sharpening": 0.9,
+   "kl then": 0.2755,
+   "kl after removing the mean tilt of the other pieces": 0.2919,
+   "pieces": [
+    0.299,
+    0.276,
+    0.342,
+    0.292,
+    0.25,
+    0.274
+   ]
+  },
+  "+ noise 2": {
+   "kl": 0.2936,
+   "median": 0.114,
+   "top1": 78.71,
+   "entropy original/this": [
+    1.459,
+    1.428
+   ],
+   "best sharpening": 0.9,
+   "kl then": 0.2779,
+   "kl after removing the mean tilt of the other pieces": 0.2981,
+   "pieces": [
+    0.3,
+    0.276,
+    0.342,
+    0.289,
+    0.266,
+    0.288
+   ]
+  },
+  "+ noise 2 reversed": {
+   "kl": 0.2846,
+   "median": 0.1131,
+   "top1": 79.41,
+   "entropy original/this": [
+    1.459,
+    1.468
+   ],
+   "best sharpening": 0.9,
+   "kl then": 0.2744,
+   "kl after removing the mean tilt of the other pieces": 0.2881,
+   "pieces": [
+    0.293,
+    0.278,
+    0.343,
+    0.277,
+    0.252,
+    0.265
+   ]
+  }
+ }
+}
