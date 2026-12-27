@@ -28,13 +28,10 @@ SERVE_INTERNAL_PORT = 18080
 
 
 def _find_python() -> str:
-    candidates = [ROOT / ".venv-qwen4" / "bin" / "python"]
-    if sys.platform == "darwin" and platform.machine() == "arm64":
-        candidates.insert(0, Path.home() / ".cache" / "ohrats-water" / "metal-dev" / "venv" / "bin" / "python")
-    for cand in candidates:
+    for cand in (ROOT / ".venv" / "bin" / "python", ROOT / ".venv-qwen4" / "bin" / "python"):
         if cand.is_file():
             return str(cand)
-    return "python3"
+    return sys.executable or "python3"
 
 
 def _serve_command(
