@@ -4,9 +4,8 @@ Uses only OhRats CSS variables and currentColor so every chart adapts cleanly to
 with zero external scripts or stylesheets.
 """
 
-import math
 from html import escape
-from typing import Dict, List
+from typing import List
 
 
 def fit_plate(orig_gb: float, water_gb: float, gpu_tok_s: float, mac_tok_s: float) -> str:
@@ -150,77 +149,39 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
     return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="Muse Glimmer 30B KL divergence vs text weight size in GB for Water and Unsloth GGUF packs">{"".join(elems)}</svg>'
 
 
-def speed_vs_size_svg(rows: List[dict]) -> str:
-    w, h = 740, 400
-    ml, mr, mt, mb = 60, 28, 30, 50
-    pw, ph = w - ml - mr, h - mt - mb
-    lx0, lx1 = math.log10(0.7), math.log10(38.0)
-    y0, y1 = 0.0, 380.0
-    px = lambda gb: ml + (math.log10(gb) - lx0) / (lx1 - lx0) * pw
-    py = lambda s: mt + (1.0 - (s - y0) / (y1 - y0)) * ph
-
+def decode_bars_svg(rows: List[dict]) -> str:
+    by_key = {(r["title"], r["size"]): r for r in rows}
+    items = [
+        ("LFM3 Omni 2B (4.0b)", by_key[("LFM3 Omni 2B", "4.0b")]["speed"], "2.1 GB", False),
+        ("d1 Omni 2B (4.0b)", by_key[("d1 Omni 2B", "4.0b")]["speed"], "2.1 GB", False),
+        ("MiniCPM5 2B (4.0b)", by_key[("MiniCPM5 2B", "4.0b")]["speed"], "2.1 GB", False),
+        ("NemoChonk 95B (m1.5d4.0)", by_key[("NemoChonk Nano 95B", "m1.5d4.0")]["speed"], "27.2 GB, --cpu-embed", True),
+        ("Muse 30B (3.0b, DFlash-2)", by_key[("Muse Glimmer 1.5 30B", "3.0b")]["draft_speed"], "12.7 GB measured", True),
+        ("Qwen4 35B A3B (m1.5d4.0)", by_key[("Qwen4 35B A3B", "m1.5d4.0")]["speed"], "8.9 GB trunk", False),
+    ]
+    w, h = 720, 320
+    ml, mr, mt, mb = 198, 168, 28, 36
+    pw = w - ml - mr
+    ymax = 360.0
+    row_h = (h - mt - mb) / len(items)
     elems = []
-    for yt in (0, 50, 100, 150, 200, 250, 300, 350):
-        yy = py(yt)
-        elems.append(f'<line x1="{ml}" y1="{yy:.1f}" x2="{w - mr}" y2="{yy:.1f}" class="svg-grid"/>')
-        elems.append(f'<text x="{ml - 10}" y="{yy + 3.5:.1f}" text-anchor="end" class="svg-tick">{yt}</text>')
-    for xt in (1, 2, 4, 8, 16, 32):
-        xx = px(xt)
+    for xt in (0, 100, 200, 300):
+        xx = ml + (xt / ymax) * pw
         elems.append(f'<line x1="{xx:.1f}" y1="{mt}" x2="{xx:.1f}" y2="{h - mb}" class="svg-grid-soft"/>')
         elems.append(f'<text x="{xx:.1f}" y="{h - mb + 18}" text-anchor="middle" class="svg-tick">{xt}</text>')
-    xv = px(24.0)
-    elems.append(f'<line x1="{xv:.1f}" y1="{mt}" x2="{xv:.1f}" y2="{h - mb}" stroke="currentColor" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"/>')
-    elems.append(f'<text x="{xv - 5:.1f}" y="{mt + 12}" text-anchor="end" class="svg-tick">24 GB VRAM</text>')
-    elems.append(f'<line x1="{ml}" y1="{h - mb}" x2="{w - mr}" y2="{h - mb}" class="svg-axis"/>')
-    elems.append(f'<line x1="{ml}" y1="{mt}" x2="{ml}" y2="{h - mb}" class="svg-axis"/>')
-    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 10}" text-anchor="middle" class="svg-axis-label">PACK SIZE (GB, LOG SCALE)</text>')
-    elems.append(f'<text x="16" y="{mt + ph / 2:.1f}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 {mt + ph / 2:.1f})">DECODE (TOK/S, RTX 3090)</text>')
-
-    by_key = {(r["title"], r["size"]): r for r in rows}
-    specs = [
-        ("Qwen3.5 0.8B", "4.0b", "Qwen3.5 0.8B", 8, 4, "start"),
-        ("MiniCPM5 2B", "4.0b", "MiniCPM5 2B", -8, 14, "end"),
-        ("LFM3 Omni 2B", "4.0b", "LFM3 2B", -10, -10, "end"),
-        ("d1 Omni 2B", "4.0b", "d1 Omni 2B", 10, -4, "start"),
-        ("Qwen3.5 2B", "4.0b", "Qwen3.5 2B", 10, 4, "start"),
-        ("Qwen3.5 4B", "4.0b", "Qwen3.5 4B", 10, 4, "start"),
-        ("Qwen4 35B A3B", "m1.5d4.0", "Qwen4 35B", -10, 4, "end"),
-        ("Qwen3.5 9B", "4.0b", "Qwen3.5 9B", -10, -10, "end"),
-    ]
-    for title, size, label, dx, dy, anchor in specs:
-        r = by_key[(title, size)]
-        x, y = px(r["gb"]), py(r["speed"])
+    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 6}" text-anchor="middle" class="svg-axis-label">TOK/S (RTX 3090)</text>')
+    for i, (label, val, note, accent) in enumerate(items):
+        yc = mt + (i + 0.5) * row_h
+        bh = min(20.0, row_h * 0.54)
+        bw = max(2.0, (val / ymax) * pw)
+        fill = "var(--or-accent)" if accent else "var(--or-text)"
         elems.append(
-            f'<g><title>{escape(title)} ({size}): {r["gb"]:.1f} GB, {r["speed"]:.1f} tok/s</title>'
-            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="var(--or-text)"/>'
-            f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt">{escape(label)}</text></g>'
+            f'<g><title>{escape(label)}: {val:.1f} tok/s ({escape(note)})</title>'
+            f'<text x="{ml - 10}" y="{yc + 4:.1f}" text-anchor="end" class="svg-pt">{escape(label)}</text>'
+            f'<rect x="{ml}" y="{yc - bh / 2:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="{fill}"/>'
+            f'<text x="{ml + bw + 8:.1f}" y="{yc + 4:.1f}" class="svg-tick">{val:.0f} tok/s  {escape(note)}</text></g>'
         )
-
-    # Muse Glimmer DFlash-2 lollipops
-    for size, label, dx, dy, anchor in (("3.0b", "Muse 30B 3.0b (DFlash-2)", -10, -10, "end"), ("3.9b", "Muse 30B 3.9b", 8, 4, "start")):
-        r = by_key[("Muse Glimmer 1.5 30B", size)]
-        x, yb, yt = px(r["gb"]), py(r["speed"]), py(r["draft_speed"])
-        elems.append(f'<line x1="{x:.1f}" y1="{yb:.1f}" x2="{x:.1f}" y2="{yt:.1f}" stroke="var(--or-accent)" stroke-width="1.5"/>')
-        elems.append(f'<circle cx="{x:.1f}" cy="{yb:.1f}" r="3.5" fill="var(--or-bg)" stroke="var(--or-accent)" stroke-width="1.5"><title>{escape(label)} without drafter: {r["speed"]:.1f} tok/s</title></circle>')
-        elems.append(
-            f'<g><title>{escape(label)}: {r["gb"]:.1f} GB, {r["draft_speed"]:.1f} tok/s</title>'
-            f'<circle cx="{x:.1f}" cy="{yt:.1f}" r="5.5" fill="var(--or-accent)"/>'
-            f'<text x="{x + dx:.1f}" y="{yt + dy:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{escape(label)}</text></g>'
-        )
-
-    # NemoChonk 95B bracket (27.2 GB disk vs 20.6 GB GPU weights with --cpu-embed)
-    nemo = by_key[("NemoChonk Nano 95B", "m1.5d4.0")]
-    xn, xgpu, yn = px(nemo["gb"]), px(nemo["gpu_gb"]), py(nemo["speed"])
-    elems.append(f'<line x1="{xgpu:.1f}" y1="{yn:.1f}" x2="{xn:.1f}" y2="{yn:.1f}" stroke="var(--or-accent)" stroke-width="1.2" stroke-dasharray="3 3"/>')
-    elems.append(f'<circle cx="{xgpu:.1f}" cy="{yn:.1f}" r="3.5" fill="var(--or-bg)" stroke="var(--or-accent)" stroke-width="1.5"><title>NemoChonk 95B GPU weights with --cpu-embed: {nemo["gpu_gb"]:.1f} GB</title></circle>')
-    elems.append(
-        f'<g><title>NemoChonk Nano 95B (m1.5d4.0): {nemo["gb"]:.1f} GB disk ({nemo["gpu_gb"]:.1f} GB GPU), {nemo["speed"]:.1f} tok/s</title>'
-        f'<circle cx="{xn:.1f}" cy="{yn:.1f}" r="5.5" fill="var(--or-accent)"/>'
-        f'<text x="{xn - 4:.1f}" y="{yn - 13:.1f}" text-anchor="end" class="svg-pt-accent">NemoChonk 95B</text>'
-        f'<text x="{xn - 4:.1f}" y="{yn + 19:.1f}" text-anchor="end" class="svg-pt-muted">20.6 GB GPU / 27.2 disk</text></g>'
-    )
-
-    return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="RTX 3090 decode speed versus compressed pack size on a log scale">{"".join(elems)}</svg>'
+    return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="Measured RTX 3090 decode speed by model">{"".join(elems)}</svg>'
 
 
 def ratio_svg(rows: List[dict]) -> str:

@@ -11,7 +11,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from site_charts import batch_svg, fit_plate, metal_svg, pareto_svg, ratio_svg, server_svg, speed_vs_size_svg  # noqa: E402
+from site_charts import batch_svg, decode_bars_svg, fit_plate, metal_svg, pareto_svg, ratio_svg, server_svg  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "benchmarks" / "results"
@@ -282,9 +282,9 @@ def main() -> None:
                    "Solid dot is published 3.0b; hollow dots (3.6b, 4.0b, 4.5b) are measured feedback packs. Sizes exclude vision weights. Lower KL is better.")}
 
             <div class="plate-grid-asym">
-                {plate("speed", "Decode Speed vs Pack Size", "RTX 3090, Log GB",
-                       speed_vs_size_svg(rows),
-                       "Lollipops link bare decode to DFlash-2 drafted speed. NemoChonk 95B runs via --cpu-embed (20.6 GB GPU weights / 27.2 GB disk). Muse 30B speeds were measured on the prior 12.66 GB 3.0b pack.")}
+                {plate("speed", "Decode Speed (RTX 3090)", "Selected published models",
+                       decode_bars_svg(rows),
+                       "Bars show measured single-request decode. Muse Glimmer uses DFlash-2 drafting (measured on the prior 12.7 GB 3.0b pack). NemoChonk 95B runs with --cpu-embed.")}
                 {plate("ratio", "Speedup vs Original BF16", "4.0b, RTX 3090",
                        ratio_svg(rows),
                        "Memory-bound models (4B, 9B) accelerate up to 2.46x. Compute-bound 0.8B pays dequant overhead (0.81x).")}
@@ -332,7 +332,7 @@ def main() -> None:
                 <div class="blog-toc-label">On this page</div>
                 <ul class="blog-toc-list">
                     <li class="blog-toc-item"><a href="#pareto" class="is-active">Pareto Frontier</a></li>
-                    <li class="blog-toc-item"><a href="#speed">Decode Speed vs Size</a></li>
+                    <li class="blog-toc-item"><a href="#speed">Decode Speed</a></li>
                     <li class="blog-toc-item"><a href="#ratio">Speedup vs BF16</a></li>
                     <li class="blog-toc-item"><a href="#batch">Batch Scaling</a></li>
                     <li class="blog-toc-item"><a href="#metal">Apple M5 Context</a></li>
