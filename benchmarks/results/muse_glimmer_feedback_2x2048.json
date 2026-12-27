@@ -4,7 +4,7 @@
  "command": "scripts/eval/pack_kl.py",
  "tokens": 2046,
  "original_perplexity": 7.4833,
- "packing": "scripts/pack/with_feedback.py, ridge 0.01, 184320 tokens sampled from the model, word table at 4 bits",
+ "packing": "scripts/pack/with_feedback.py, ridge 0.01, 184320 tokens sampled from Qwen3.5 0.8B, word table at 4 bits",
  "packs": {
   "3.6b": {
    "gb": 12.424,
