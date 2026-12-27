@@ -163,6 +163,12 @@ BENCH_STYLE = COMMON_STYLE + """
 
         .plate { border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
         .plate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem 0; font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.02em; color: var(--or-text-muted); }
+        .plate-title-row { display: inline-flex; align-items: center; gap: 0.45rem; position: relative; }
+        .info-tip { position: relative; display: inline-block; }
+        .info-tip summary { list-style: none; cursor: pointer; display: inline-grid; place-items: center; width: 1rem; height: 1rem; border: 1px solid var(--or-border); border-radius: 999px; font-family: var(--or-font-mono); font-size: 0.64rem; line-height: 1; color: var(--or-text-muted); user-select: none; transition: color 0.15s ease, border-color 0.15s ease; }
+        .info-tip summary::-webkit-details-marker { display: none; }
+        .info-tip summary:hover, .info-tip[open] summary { color: var(--or-text); border-color: var(--or-text-muted); }
+        .info-pop { position: absolute; left: 0; top: calc(100% + 0.5rem); z-index: 20; width: max-content; max-width: 280px; padding: 0.65rem 0.8rem; border: 1px solid var(--or-border); background: var(--or-surface, var(--or-bg)); color: var(--or-text-muted); font-family: var(--or-font-mono); font-size: 0.72rem; line-height: 1.45; letter-spacing: 0; text-transform: none; }
         .plate-body { padding: 0.85rem 1rem 0.5rem; min-width: 0; }
         .plate-foot { padding: 0.35rem 1.25rem 1rem; font-family: var(--or-font-mono); font-size: 0.74rem; line-height: 1.5; color: var(--or-text-muted); }
 
@@ -289,16 +295,18 @@ def main() -> None:
     for tid, _, full in tab_order:
         if tid == "muse":
             svg = pareto_svg(muse_fb, muse_base, compact=False)
-            foot_html = '<footer class="plate-foot">Text weights only (2,046 tokens). 3.0b is published; 3.6b, 4.0b, and 4.5b are local eval packs.</footer>'
         else:
-            fpts = rows_by_title[full]
-            svg = family_kl_svg(full, fpts)
-            foot_html = ""
+            svg = family_kl_svg(full, rows_by_title[full])
         hidden = "" if tid == "muse" else " hidden"
-        tab_panels.append(f'<div class="tab-panel" role="tabpanel" data-panel="{tid}"{hidden}><div class="plate-body">{svg}</div>{foot_html}</div>')
+        tab_panels.append(f'<div class="tab-panel" role="tabpanel" data-panel="{tid}"{hidden}><div class="plate-body">{svg}</div></div>')
     pareto_plate = (
         f'<article class="plate" id="pareto">'
-        f'<header class="plate-head"><span>KL vs Size</span><span>WikiText-2 held-out</span></header>'
+        f'<header class="plate-head">'
+        f'<span class="plate-title-row"><span>KL vs Size</span>'
+        f'<details class="info-tip"><summary aria-label="KL vs Size notes">i</summary>'
+        f'<div class="info-pop">Held-out WikiText-2 KL against BF16 (4,088 tokens up to 9B; 2,046 above). Muse compares text weights only.</div>'
+        f'</details></span>'
+        f'<span>WikiText-2 held-out</span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
         f'{"".join(tab_panels)}'
         f'</article>'
