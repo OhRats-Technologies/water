@@ -148,6 +148,35 @@ theorem no_fixed_tilt_helps (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (p q : ι �
   simp only [hmean, sub_self, zero_mul, Finset.sum_const_zero] at h
   linarith
 
+/-- Multiplying the logits `z` of every token by one strength `s` gains at most `1 - s` times the overconfidence: what the
+predictions give to their own logits beyond what the targets give to them. -/
+theorem strength_gain_le (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (p q z : ι → V → ℝ) (s : ℝ)
+    (hq : ∀ i v, 0 ≤ q i v) (hq1 : ∀ i, ∑ v, q i v = 1) :
+    -∑ i, w i * (Real.log (∑ v, q i v * Real.exp ((s - 1) * z i v)) - ∑ v, p i v * ((s - 1) * z i v))
+      ≤ (1 - s) * ∑ i, w i * ∑ v, (q i v - p i v) * z i v := by
+  have h : ∑ i, w i * ∑ v, (q i v - p i v) * ((s - 1) * z i v)
+      ≤ ∑ i, w i * (Real.log (∑ v, q i v * Real.exp ((s - 1) * z i v)) - ∑ v, p i v * ((s - 1) * z i v)) :=
+    Finset.sum_le_sum fun i _ =>
+      mul_le_mul_of_nonneg_left (tilt_change_ge (p i) (q i) (fun v => (s - 1) * z i v) (hq i) (hq1 i)) (hw i)
+  have he : ∑ i, w i * ∑ v, (q i v - p i v) * ((s - 1) * z i v)
+      = -((1 - s) * ∑ i, w i * ∑ v, (q i v - p i v) * z i v) := by
+    simp_rw [Finset.mul_sum]
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun v _ => by ring
+  rw [he] at h
+  linarith
+
+/-- Softening helps only overconfident predictions: without overconfidence no strength below one lowers the KL. -/
+theorem softening_needs_overconfidence (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (p q z : ι → V → ℝ) (s : ℝ) (hs : s ≤ 1)
+    (hq : ∀ i v, 0 ≤ q i v) (hq1 : ∀ i, ∑ v, q i v = 1) (ho : ∑ i, w i * ∑ v, (q i v - p i v) * z i v ≤ 0) :
+    0 ≤ ∑ i, w i * (Real.log (∑ v, q i v * Real.exp ((s - 1) * z i v)) - ∑ v, p i v * ((s - 1) * z i v)) := by
+  have h := strength_gain_le w hw p q z s hq hq1
+  have hn : (1 - s) * ∑ i, w i * ∑ v, (q i v - p i v) * z i v ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos (by linarith) ho
+  linarith
+
 end Tilt
 
 end Water.Codec
