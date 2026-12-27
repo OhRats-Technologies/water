@@ -33,7 +33,7 @@ MODELS = [
     ("NemoChonk Nano 95B", "NemoChonk-Nano-95B", "nemochonk_nano_95b", MOE),
 ]
 OLD_PATHS = ("static_cache_graph", "cpu_embed_eager_kv")  # slower ways of running that no longer exist
-HERO = [("Qwen3.5 4B", "4.0b"), ("Qwen3.5 9B", "4.0b"), ("Qwen4 35B A3B", "m1.5d4.0"), ("Muse Glimmer 1.5 30B", "3.0b")]
+HERO = [("LFM3 Omni 2B", "4.0b"), ("MiniCPM5 2B", "4.0b"), ("Qwen4 35B A3B", "m1.5d4.0"), ("Muse Glimmer 1.5 30B", "3.0b")]
 
 
 def load(name: str) -> dict:
@@ -157,7 +157,7 @@ def main() -> None:
                 <p class="or-hero-lede">Water compresses a language model to the size you choose and runs it on one NVIDIA GPU or a Mac. Then it connects to your coding agent.</p>
                 <div class="install">
                     {command("curl -fsSL https://water.ohrats.party/install.sh | sh")}
-                    {command("water start qwen3.5-4b:4.0b")}
+                    {command("water start muse-glimmer-1.5-30b:3.0b --context 32768")}
                     {command("water connect opencode")}
                 </div>
                 <div class="hero-links">
