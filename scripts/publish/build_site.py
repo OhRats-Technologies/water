@@ -2,7 +2,7 @@
 """Write site/index.html and site/benchmarks/index.html from benchmarks/results: python scripts/publish/build_site.py
 
 Every number on the site comes from JSON in benchmarks/results. Only published packs appear, and a speed only if it
-was measured on the kernels that serve.
+was measured on the kernels that serve. Uses the official OhRats nav and WakeBar hero layout.
 """
 
 import json
@@ -15,7 +15,6 @@ SITE = ROOT / "site"
 GITHUB = "https://github.com/OhRats-Technologies/water"
 GIB = 1.073741824
 
-# Published size -> name of the measurement. Dense packs of several models were measured under working names.
 EVERETT = {"4.0b": "everett-high", "5.0b": "everett-5.0b", "6.0b": "everett-6.0b", "8.0b": "everett-8.0b"}
 QWEN = {s: f"Water-{s}" for s in EVERETT}
 MOE = {s: s for s in ("m1.5d4.0", "m2.0d4.0", "m3.0d4.0", "m4.0d4.0")}
@@ -52,15 +51,14 @@ def packs() -> list:
             speed = None if pack.get("decode_backend") in OLD_PATHS else pack.get("meas_tok_s")
             rows.append({
                 "title": title, "repo": f"https://huggingface.co/OhRats/{repo}-Water", "size": size,
-                "gb": pack["disk_gib"] * GIB, "top1": pack["top1_pct"], "top5": pack.get("top5_pct"), "kl": pack["meas_kl_nats"],
-                "speed": speed, "draft_speed": pack.get("dflash2_tree16_tok_s"),
+                "gb": pack["disk_gib"] * GIB, "top1": pack["top1_pct"], "top5": pack.get("top5_pct"),
+                "kl": pack["meas_kl_nats"], "speed": speed, "draft_speed": pack.get("dflash2_tree16_tok_s"),
                 "original": original.get("tok_s"), "original_gb": (original["disk_gib"] * GIB) if original.get("disk_gib") else None,
             })
     return rows
 
 
 def mac_speeds() -> list:
-    """Muse Glimmer 3.0b on Apple M5 16 GB, from the three speed files."""
     out = []
     for fname in ("muse_glimmer_3.0b_metal_speed_short_m5", "muse_glimmer_3.0b_metal_speed_4k_32k_m5", "muse_glimmer_3.0b_metal_speed_256k_m5"):
         data = load(fname)
@@ -69,17 +67,13 @@ def mac_speeds() -> list:
             grouped.setdefault(item["length"], {})[item["task"]] = item
         for length, tasks in sorted(grouped.items()):
             edit, write = tasks["edit"], tasks["write"]
-            prompt_label = "1,287" if length == 0 else f"{length:,}"
-            cold = edit["first_token_seconds"][0]
-            reused = edit["first_token_seconds"][1]
             out.append({
-                "prompt": prompt_label,
+                "prompt": "1,287" if length == 0 else f"{length:,}",
                 "context": f"{data['arguments']['context']:,}",
                 "edit": edit["median_tokens_per_second"],
                 "write": write["median_tokens_per_second"],
-                "cold_s": cold,
-                "reused_s": reused,
-                "gpu_gib": data["gpu_gib"],
+                "cold_s": edit["first_token_seconds"][0],
+                "reused_s": edit["first_token_seconds"][1],
             })
     return out
 
@@ -108,11 +102,10 @@ def quality(rows: list) -> str:
 
 
 def unsloth_muse_table() -> str:
-    """Published Muse Glimmer 3.0b against Unsloth UD-IQ2_XXS at matched size."""
     water = load("muse_glimmer_feedback_2x2048")["packs"]["3.0b"]
     unsloth = load("muse_glimmer_matched_baselines")["gguf_matched"]["UD-IQ2_XXS"]
     return table(
-        ["Pack", "GB", "Top-1, %", "KL (lower is better)"],
+        ["Pack", "GB", "Top-1, %", "KL"],
         [
             ["Water 3.0b", f'{water["gb"]:.2f}', f'{water["top1"]:.1f}', f'{water["kl"]:.4f}'],
             ["Unsloth UD-IQ2_XXS", f'{unsloth["text_size_gb"]:.2f}', f'{unsloth["top1_percent"]:.1f}', f'{unsloth["kl_mean"]:.4f}'],
@@ -158,68 +151,83 @@ def prompts() -> str:
     return table(["Model", "GPU", "Reading, tokens/s", "Writing, tokens/s"], rows)
 
 
-def bar_row(label: str, meta: str, pct: float, value: str, strong: bool = False) -> str:
-    cls = "bar-fill strong" if strong else "bar-fill"
-    return (
-        f'<div class="bar-row">'
-        f'<div class="bar-label"><span>{escape(label)}</span><span class="bar-meta">{escape(meta)}</span></div>'
-        f'<div class="bar-track"><div class="{cls}" style="width:{max(2.0, min(100.0, pct)):.1f}%"></div></div>'
-        f'<div class="bar-value">{escape(value)}</div>'
-        f'</div>'
-    )
+def fit_plate(orig_gb: float, water_gb: float, gpu_tok_s: float, mac_tok_s: float) -> str:
+    """Proportional SVG drafting plate: 0..orig_gb mapped to y=212..16."""
+    y_base, scale = 212.0, 196.0 / orig_gb
+    y_orig = y_base - orig_gb * scale
+    y_24 = y_base - 24.0 * scale
+    y_16 = y_base - 16.0 * scale
+    water_h = water_gb * scale
+    y_water = y_base - water_h
+    return f"""<figure class="fit-plate" aria-label="Muse Glimmer 30B memory comparison: {orig_gb:.0f} GB BF16 exceeds 24 GB and 16 GB limits; Water 3.0b at {water_gb:.1f} GB fits inside both.">
+    <div class="fit-plate-head">
+        <span>MUSE GLIMMER 30B</span>
+        <span>MEMORY FIT</span>
+    </div>
+    <div class="fit-plate-stage">
+        <svg class="fit-svg" viewBox="0 0 380 236" role="img" aria-hidden="true">
+            <defs>
+                <pattern id="bf16-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-opacity="0.26" stroke-width="1"/>
+                </pattern>
+            </defs>
+            <line x1="16" y1="{y_24:.1f}" x2="364" y2="{y_24:.1f}" stroke="currentColor" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"/>
+            <text x="364" y="{y_24 - 6:.1f}" text-anchor="end" class="fit-limit">24 GB RTX 3090</text>
+            <line x1="16" y1="{y_16:.1f}" x2="364" y2="{y_16:.1f}" stroke="currentColor" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="3 3"/>
+            <text x="364" y="{y_16 - 6:.1f}" text-anchor="end" class="fit-limit">16 GB MACBOOK AIR</text>
+            <line x1="16" y1="{y_base:.1f}" x2="364" y2="{y_base:.1f}" stroke="currentColor" stroke-opacity="0.9" stroke-width="1"/>
+            <rect x="44" y="{y_orig:.1f}" width="84" height="{y_base - y_orig:.1f}" fill="url(#bf16-hatch)" stroke="currentColor" stroke-opacity="0.45" stroke-width="1"/>
+            <text x="86" y="{y_orig + 18:.1f}" text-anchor="middle" class="fit-bar-num-muted">{orig_gb:.0f} GB</text>
+            <text x="86" y="229" text-anchor="middle" class="fit-bar-label">BF16</text>
+            <line x1="128" y1="{y_orig:.1f}" x2="152" y2="{y_orig:.1f}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
+            <line x1="152" y1="{y_orig:.1f}" x2="152" y2="{y_water:.1f}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
+            <line x1="152" y1="{y_water:.1f}" x2="164" y2="{y_water:.1f}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
+            <rect x="164" y="{y_water:.1f}" width="84" height="{water_h:.1f}" fill="currentColor"/>
+            <text x="206" y="{y_water - 8:.1f}" text-anchor="middle" class="fit-bar-num">{water_gb:.1f} GB</text>
+            <text x="206" y="229" text-anchor="middle" class="fit-bar-label">WATER 3.0b</text>
+        </svg>
+    </div>
+    <div class="fit-plate-foot">
+        <div class="fit-stat">
+            <strong>{gpu_tok_s:.0f} tok/s</strong>
+            <span>RTX 3090, DFlash-2</span>
+        </div>
+        <div class="fit-stat">
+            <strong>{mac_tok_s:.0f} tok/s</strong>
+            <span>M5 16 GB, edit</span>
+        </div>
+    </div>
+</figure>"""
 
 
 STYLE = """
-        .nav-left { display: flex; align-items: center; gap: 2.25rem; }
-        .nav-links { display: flex; align-items: center; gap: 1.75rem; }
-        .nav-link { display: inline-flex; align-items: baseline; gap: 0.45rem; font-family: var(--or-font-mono); font-size: 0.78rem; letter-spacing: 0.08em; color: var(--or-text-muted); transition: color 0.15s ease; }
-        .nav-link:hover, .nav-link[aria-current="page"] { color: var(--or-text); }
-        .nav-index { font-size: 0.7rem; opacity: 0.65; }
-        @media (max-width: 820px) { .nav-links { display: none; } }
+        .download-button { min-height: 52px; padding: 0 1.5rem; font-weight: 600; width: 100%; }
+        .install-row { min-width: 0; margin-top: 2rem; display: grid; gap: 0.75rem; }
+        .or-copy-field { width: 100%; }
+        .meta { margin-top: 1rem; font-family: var(--or-font-mono); font-size: 0.72rem; color: var(--or-text-muted); }
 
-        .install { display: grid; gap: 0.55rem; margin: 1.5rem 0 0.9rem; }
-        .platforms { font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.04em; color: var(--or-text-muted); margin-bottom: 1.25rem; }
-        .hero-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.4rem; font-family: var(--or-font-mono); font-size: 0.8rem; }
-        .hero-links a, .page a, .band a { border-bottom: 1px solid var(--or-border); }
-        .hero-links a:hover, .page a:hover, .band a:hover { color: var(--or-accent); border-color: var(--or-accent); }
+        .fit-plate { margin: 0; width: 100%; max-width: 460px; justify-self: end; border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); }
+        .fit-plate-head { display: flex; justify-content: space-between; padding: 0.7rem 1rem; border-bottom: 1px solid var(--or-border); font-family: var(--or-font-mono); font-size: 0.7rem; letter-spacing: 0.08em; color: var(--or-text-muted); }
+        .fit-plate-stage { padding: 1rem 0.75rem 0.65rem; }
+        .fit-svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .fit-limit { font-family: var(--or-font-mono); font-size: 9px; letter-spacing: 0.06em; fill: var(--or-text-muted); }
+        .fit-bar-num { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text); }
+        .fit-bar-num-muted { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text-muted); }
+        .fit-bar-label { font-family: var(--or-font-mono); font-size: 9.5px; letter-spacing: 0.08em; fill: var(--or-text-muted); }
+        .fit-plate-foot { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--or-border); }
+        .fit-stat { display: grid; gap: 0.15rem; padding: 0.85rem 1rem; }
+        .fit-stat + .fit-stat { border-left: 1px solid var(--or-border); }
+        .fit-stat strong { font-family: var(--or-font-mono); font-size: 1.05rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+        .fit-stat span { font-family: var(--or-font-mono); font-size: 0.72rem; color: var(--or-text-muted); }
+        @media (max-width: 1024px) { .fit-plate { justify-self: stretch; max-width: none; } }
 
-        .proof-stack { display: grid; border-top: 1px solid var(--or-border); align-content: center; min-width: 0; }
-        .proof-row { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1.5rem; align-items: baseline; padding: 1.35rem 0; border-bottom: 1px solid var(--or-border); }
-        .proof-num { font-family: var(--or-font-mono); font-size: clamp(2rem, 3.6vw, 2.9rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: var(--or-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .proof-num span { font-size: 0.9rem; font-weight: 400; letter-spacing: 0; color: var(--or-text-muted); margin-left: 0.25rem; }
-        .proof-copy { display: grid; gap: 0.2rem; min-width: 0; }
-        .proof-title { font-size: 1rem; font-weight: 600; color: var(--or-text); }
-        .proof-sub { font-family: var(--or-font-mono); font-size: 0.78rem; color: var(--or-text-muted); line-height: 1.45; }
-        .proof-foot { font-size: 0.82rem; color: var(--or-text-muted); padding-top: 0.9rem; }
-
-        .band { max-width: 1080px; margin: 0 auto; padding: 4.5rem 1.5rem; border-top: 1px solid var(--or-border); display: grid; gap: 2rem; }
-        .band-head { display: grid; grid-template-columns: 72px 1fr; gap: 1.25rem; align-items: baseline; }
-        .band-num { font-family: var(--or-font-mono); font-size: 0.8rem; letter-spacing: 0.08em; color: var(--or-text-muted); }
-        .band-head h2 { font-size: clamp(1.5rem, 3vw, 2.15rem); letter-spacing: -0.03em; margin-bottom: 0.4rem; }
-        .band-head p { max-width: 60ch; color: var(--or-text-muted); }
-        @media (max-width: 640px) { .band-head { grid-template-columns: 1fr; gap: 0.4rem; } }
-
-        .split-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 3.5rem; }
-        @media (max-width: 780px) { .split-2 { grid-template-columns: 1fr; } }
-        .bar-group { display: grid; gap: 1.1rem; }
-        .bar-group h3 { font-family: var(--or-font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text-muted); padding-bottom: 0.5rem; border-bottom: 1px solid var(--or-border); }
-        .bar-row { display: grid; gap: 0.4rem; }
-        .bar-label { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.88rem; }
-        .bar-meta { font-family: var(--or-font-mono); font-size: 0.75rem; color: var(--or-text-muted); white-space: nowrap; }
-        .bar-track { height: 6px; background: var(--or-grid); position: relative; }
-        .bar-fill { height: 100%; background: var(--or-text-muted); opacity: 0.55; }
-        .bar-fill.strong { background: var(--or-text); opacity: 1; }
-        .bar-value { font-family: var(--or-font-mono); font-size: 0.8rem; color: var(--or-text); font-variant-numeric: tabular-nums; }
-
-        .pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 2.5rem; }
-        @media (max-width: 780px) { .pillars { grid-template-columns: 1fr; } }
-        .pillar { display: grid; gap: 0.65rem; padding-top: 1rem; border-top: 1px solid var(--or-border); align-content: start; }
-        .pillar-idx { font-family: var(--or-font-mono); font-size: 0.75rem; color: var(--or-text-muted); letter-spacing: 0.08em; }
-        .pillar h3 { font-size: 1.05rem; letter-spacing: -0.02em; }
-        .pillar p { font-size: 0.92rem; color: var(--or-text-muted); line-height: 1.55; }
-
-        .cta-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; }
-        .cta-actions { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; font-family: var(--or-font-mono); font-size: 0.82rem; }
+        .band { max-width: 960px; margin: 0 auto; padding: 4rem 1.5rem; border-top: 1px solid var(--or-border); display: grid; gap: 1.25rem; }
+        .band h2 { font-size: clamp(1.45rem, 2.8vw, 2rem); letter-spacing: -0.03em; }
+        .band p { max-width: 64ch; color: var(--or-text-muted); }
+        .band a, .page a { border-bottom: 1px solid var(--or-border); }
+        .band a:hover, .page a:hover { color: var(--or-accent); border-color: var(--or-accent); }
+        .quiet-link { font-family: var(--or-font-mono); font-size: 0.8rem; justify-self: start; }
+        .cmds { display: grid; gap: 0.65rem; max-width: 640px; }
 
         .page { max-width: 920px; margin: 0 auto; padding: 4rem 1.5rem; display: grid; gap: 3.5rem; }
         .page section { display: grid; gap: 1rem; min-width: 0; }
@@ -238,7 +246,7 @@ STYLE = """
 def page(path: str, title: str, description: str, main: str) -> None:
     shell = (Path(__file__).parent / "site_shell.html").read_text(encoding="utf-8")
     if path == "benchmarks":
-        shell = shell.replace('href="/benchmarks/"', 'href="/benchmarks/" aria-current="page"', 1)
+        shell = shell.replace('class="menu-item" href="/benchmarks/"', 'class="menu-item nav-highlight" href="/benchmarks/" aria-current="page"', 1)
     url = f"https://water.ohrats.party/{path}"
     for key, value in {"TITLE": title, "DESCRIPTION": description, "URL": url, "STYLE": STYLE, "MAIN": main}.items():
         shell = shell.replace("{{" + key + "}}", value)
@@ -258,50 +266,20 @@ def main() -> None:
     by_name = {(r["title"], r["size"]): r for r in rows}
     muse = by_name[("Muse Glimmer 1.5 30B", "3.0b")]
     muse_fb = load("muse_glimmer_feedback_2x2048")["packs"]["3.0b"]
-    unsloth_iq2 = load("muse_glimmer_matched_baselines")["gguf_matched"]["UD-IQ2_XXS"]
     nemo = by_name[("NemoChonk Nano 95B", "m1.5d4.0")]
-    qwen4 = by_name[("Qwen4 35B A3B", "m1.5d4.0")]
     lfm3 = by_name[("LFM3 Omni 2B", "4.0b")]
     mac = mac_speeds()
     mac_short = mac[0]
 
-    proof = f"""<div class="proof-stack">
-        <div class="proof-row">
-            <div class="proof-num">{muse["draft_speed"]:.0f}<span>tok/s</span></div>
-            <div class="proof-copy">
-                <div class="proof-title">Muse Glimmer 1.5 30B</div>
-                <div class="proof-sub">{muse["original_gb"]:.0f} GB uncompressed -> {muse_fb["gb"]:.1f} GB published. RTX 3090 with DFlash-2 drafting.</div>
-            </div>
-        </div>
-        <div class="proof-row">
-            <div class="proof-num">{nemo["speed"]:.0f}<span>tok/s</span></div>
-            <div class="proof-copy">
-                <div class="proof-title">NemoChonk Nano 95B</div>
-                <div class="proof-sub">{nemo["gb"]:.1f} GB on disk (19.2 GiB on GPU with --cpu-embed). RTX 3090.</div>
-            </div>
-        </div>
-        <div class="proof-row">
-            <div class="proof-num">{mac_short["edit"]:.0f}<span>tok/s</span></div>
-            <div class="proof-copy">
-                <div class="proof-title">30B on a 16 GB MacBook Air</div>
-                <div class="proof-sub">Editing code on Apple M5 ({mac_short["write"]:.0f} tok/s writing new code). Up to 256k context.</div>
-            </div>
-        </div>
-        <p class="proof-foot">Models that did not fit your memory, running faster than full precision on the ones that do. <a href="/benchmarks/">Full benchmarks</a></p>
-    </div>"""
-
-    size_bars = "\n".join([
-        bar_row("Muse Glimmer 30B (BF16)", "Won't fit 24 GB", 100.0, f'{muse["original_gb"]:.0f} GB'),
-        bar_row("Muse Glimmer 30B (Water 3.0b)", "RTX 3090 + 16 GB Mac", 100.0 * muse_fb["gb"] / muse["original_gb"], f'{muse_fb["gb"]:.1f} GB', strong=True),
-        bar_row("Qwen4 35B A3B (Water m1.5d4.0)", "Trunk + 42 GB disk table", 100.0 * qwen4["gb"] / muse["original_gb"], f'{qwen4["gb"]:.1f} GB', strong=True),
-        bar_row("LFM3 Omni 2B (Water 4.0b)", "1.6x faster than BF16", 100.0 * lfm3["gb"] / muse["original_gb"], f'{lfm3["gb"]:.1f} GB', strong=True),
-    ])
-    speed_bars = "\n".join([
-        bar_row("LFM3 Omni 2B (BF16)", "Original", 100.0 * lfm3["original"] / lfm3["speed"], f'{lfm3["original"]:.0f} tok/s'),
-        bar_row("LFM3 Omni 2B (Water 4.0b)", "1.6x faster", 100.0, f'{lfm3["speed"]:.0f} tok/s', strong=True),
-        bar_row("NemoChonk Nano 95B (Water m1.5d4.0)", "RTX 3090, --cpu-embed", 100.0 * nemo["speed"] / lfm3["speed"], f'{nemo["speed"]:.0f} tok/s', strong=True),
-        bar_row("Muse Glimmer 30B (Water 3.0b)", "RTX 3090, DFlash-2", 100.0 * muse["draft_speed"] / lfm3["speed"], f'{muse["draft_speed"]:.0f} tok/s', strong=True),
-    ])
+    verified = table(
+        ["Model", "Size", "Measured speed"],
+        [
+            ["Muse Glimmer 1.5 30B (Water 3.0b)", f'{muse_fb["gb"]:.1f} GB ({muse["original_gb"]:.0f} GB BF16)',
+             f'{muse["draft_speed"]:.0f} tok/s RTX 3090 (DFlash-2), {mac_short["edit"]:.0f} tok/s edit / {mac_short["write"]:.0f} tok/s write (M5 16 GB)'],
+            ["NemoChonk Nano 95B (Water m1.5d4.0)", f'{nemo["gb"]:.1f} GB', f'{nemo["speed"]:.0f} tok/s RTX 3090 (--cpu-embed)'],
+            ["LFM3 Omni 2B (Water 4.0b)", f'{lfm3["gb"]:.1f} GB', f'{lfm3["speed"]:.0f} tok/s vs {lfm3["original"]:.0f} tok/s BF16 ({lfm3["speed"] / lfm3["original"]:.1f}x)'],
+        ],
+    )
 
     home = f"""<main>
         <section class="or-hero">
@@ -309,103 +287,44 @@ def main() -> None:
             <div class="or-hero-inner">
                 <div class="or-hero-copy">
                     <h1>Big models. Your machine.</h1>
-                    <p class="or-hero-lede">Water shrinks language models to fit your memory, runs them fast locally, and connects straight to your coding agent.</p>
-                    <div class="install">
+                    <p class="or-hero-lede">Water compresses language models to fit your memory and runs them fast locally.</p>
+                    <div class="install-row">
+                        <a class="or-button download-button" href="#install">Install Water</a>
                         {command("curl -fsSL https://water.ohrats.party/install.sh | sh")}
-                        {command("water start muse-glimmer-1.5-30b:3.0b --context 32768")}
-                        {command("water connect opencode")}
                     </div>
-                    <p class="platforms">Linux (NVIDIA)  /  macOS (Apple silicon)</p>
-                    <div class="hero-links">
-                        <a href="/benchmarks/">Benchmarks</a>
-                        <a href="https://huggingface.co/OhRats">Models</a>
-                        <a href="https://github.com/OhRats-Technologies/water/blob/main/paper/main.pdf">Paper</a>
-                        <a href="{GITHUB}">GitHub</a>
-                    </div>
+                    <p class="meta">Open source / Linux (NVIDIA) / macOS (Apple silicon)</p>
                 </div>
-                <div class="or-hero-visual">{proof}</div>
+                <div class="or-hero-visual">
+                    {fit_plate(muse["original_gb"], muse_fb["gb"], muse["draft_speed"], mac_short["edit"])}
+                </div>
             </div>
         </section>
 
         <section class="band">
-            <div class="band-head">
-                <span class="band-num">01</span>
-                <div>
-                    <h2>Smaller weights, faster tokens.</h2>
-                    <p>Compressed models read fewer bytes from memory per token. Every figure below is measured on an RTX 3090.</p>
-                </div>
-            </div>
-            <div class="split-2">
-                <div class="bar-group"><h3>Footprint (GB)</h3>{size_bars}</div>
-                <div class="bar-group"><h3>Decode speed (tok/s)</h3>{speed_bars}</div>
-            </div>
+            <h2>Verified numbers.</h2>
+            <p>Measured on an RTX 3090 and an Apple M5 16 GB MacBook Air.</p>
+            {verified}
+            <a class="quiet-link" href="/benchmarks/">All ten model families</a>
         </section>
 
         <section class="band">
-            <div class="band-head">
-                <span class="band-num">02</span>
-                <div>
-                    <h2>Lower error at the same size.</h2>
-                    <p>Published Muse Glimmer 1.5 30B Water 3.0b ({muse_fb["gb"]:.2f} GB) against Unsloth UD-IQ2_XXS ({unsloth_iq2["text_size_gb"]:.2f} GB) on the same 2,046 held-out WikiText-2 predictions.</p>
-                </div>
-            </div>
+            <h2>Same size, lower error.</h2>
+            <p>Muse Glimmer 1.5 30B against Unsloth UD-IQ2_XXS on 2,046 held-out WikiText-2 predictions. Lower KL is better.</p>
             {unsloth_muse_table()}
         </section>
 
-        <section class="band">
-            <div class="band-head">
-                <span class="band-num">03</span>
-                <div>
-                    <h2>A 30B model on a fanless MacBook Air.</h2>
-                    <p>Muse Glimmer 1.5 30B runs natively on Apple silicon with Metal kernels, DFlash-2 drafting, and saved prompt states. Measured on an M5 with 16 GB unified memory.</p>
-                </div>
+        <section class="band" id="install">
+            <h2>Start in two commands.</h2>
+            <p>After installing, start a model and connect your coding agent.</p>
+            <div class="cmds">
+                {command("water start muse-glimmer-1.5-30b:3.0b --context 32768")}
+                {command("water connect opencode")}
             </div>
-            {mac_table(mac)}
-        </section>
-
-        <section class="band">
-            <div class="band-head">
-                <span class="band-num">04</span>
-                <div>
-                    <h2>Built like a tool, not a research demo.</h2>
-                    <p>Pick a size, start a server, and keep coding.</p>
-                </div>
-            </div>
-            <div class="pillars">
-                <div class="pillar">
-                    <span class="pillar-idx">01 / ALLOCATION</span>
-                    <h3>One size, proved bit split</h3>
-                    <p>Choose a target size instead of hand-tuning layer recipes. A proved optimization rule divides the bit budget across every tensor.</p>
-                </div>
-                <div class="pillar">
-                    <span class="pillar-idx">02 / KERNELS</span>
-                    <h3>Fast CUDA and Metal</h3>
-                    <p>Custom kernels decode weights inside the matrix product, with CUDA-graphed steps, prefix reuse, and speculative drafting.</p>
-                </div>
-                <div class="pillar">
-                    <span class="pillar-idx">03 / WORKFLOW</span>
-                    <h3>Ready for coding agents</h3>
-                    <p>OpenAI-compatible API, browser UI, and one command to wire up OpenCode or Pi without touching your other providers.</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="band">
-            <div class="cta-band">
-                <div>
-                    <h2>Inspect every number.</h2>
-                    <p style="color: var(--or-text-muted); margin-top: 0.35rem;">Ten published model families generated directly from raw JSON results.</p>
-                </div>
-                <div class="cta-actions">
-                    <a class="or-button" href="/benchmarks/">Open benchmarks</a>
-                    <a href="https://huggingface.co/OhRats">Hugging Face</a>
-                    <a href="{GITHUB}">GitHub</a>
-                </div>
-            </div>
+            <p class="meta">Full methodology and raw JSON results live <a href="{GITHUB}/tree/main/benchmarks/results">on GitHub</a>.</p>
         </section>
     </main>"""
     page("", "Water: big models on your machine",
-         "Shrink language models to fit your memory, run them fast locally, and connect them straight to your coding agent.", home)
+         "Compress language models to fit your memory and run them fast locally.", home)
 
     bench = f"""<main class="page">
         <section>
