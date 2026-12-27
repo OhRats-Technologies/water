@@ -248,7 +248,6 @@ def main() -> None:
                                       else pack_moe_trellis2d(weight, rate, DEV, second_moment=moment, ridge=args.ridge))
                     size.shard(f"layer-{i:03d}-{part}.safetensors", {name: made[rate]}, "moe_quantized")
         inputs.clear()
-        del moments
         print(f"layer {i}: {len(linears)} matrices, statistics {t1 - t0:.0f} s, encoding {time.time() - t1:.0f} s", flush=True)
 
     # A model whose output head is the embedding has one matrix for both, encoded for what the head reads.
