@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Write site/index.html and site/benchmarks/index.html from benchmarks/results: python scripts/publish/build_site.py
 
-Every number on the site comes from JSON in benchmarks/results. Only published packs appear, and a speed only if it
-was measured on the kernels that serve. Uses the official OhRats nav and WakeBar hero layout.
+Every number on the site comes from JSON in benchmarks/results. Uses the official OhRats nav and a full-width
+drafting-plate layout with inline SVG charts.
 """
 
 import json
+import sys
 from html import escape
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from site_charts import batch_svg, fit_plate, metal_svg, pareto_svg, ratio_svg, server_svg, speed_vs_size_svg  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "benchmarks" / "results"
@@ -51,7 +55,8 @@ def packs() -> list:
             speed = None if pack.get("decode_backend") in OLD_PATHS else pack.get("meas_tok_s")
             rows.append({
                 "title": title, "repo": f"https://huggingface.co/OhRats/{repo}-Water", "size": size,
-                "gb": pack["disk_gib"] * GIB, "top1": pack["top1_pct"], "top5": pack.get("top5_pct"),
+                "gb": pack["disk_gib"] * GIB, "gpu_gb": (pack.get("gpu_weights_gib") or pack["disk_gib"]) * GIB,
+                "top1": pack["top1_pct"], "top5": pack.get("top5_pct"),
                 "kl": pack["meas_kl_nats"], "speed": speed, "draft_speed": pack.get("dflash2_tree16_tok_s"),
                 "original": original.get("tok_s"), "original_gb": (original["disk_gib"] * GIB) if original.get("disk_gib") else None,
             })
@@ -65,13 +70,17 @@ def mac_speeds() -> list:
         grouped = {}
         for item in data["summary"]:
             grouped.setdefault(item["length"], {})[item["task"]] = item
+        runs_by = {}
+        for run in data["runs"]:
+            runs_by.setdefault((run["length"], run["task"]), []).append(run["tokens_per_second"])
         for length, tasks in sorted(grouped.items()):
             edit, write = tasks["edit"], tasks["write"]
+            eruns, wruns = runs_by[(length, "edit")], runs_by[(length, "write")]
+            label = "short*" if length == 0 else ("4k" if length == 4096 else ("32k" if length == 32768 else "261k"))
             out.append({
-                "prompt": "1,287" if length == 0 else f"{length:,}",
-                "context": f"{data['arguments']['context']:,}",
-                "edit": edit["median_tokens_per_second"],
-                "write": write["median_tokens_per_second"],
+                "label": label,
+                "edit": edit["median_tokens_per_second"], "edit_min": min(eruns), "edit_max": max(eruns),
+                "write": write["median_tokens_per_second"], "write_min": min(wruns), "write_max": max(wruns),
                 "cold_s": edit["first_token_seconds"][0],
                 "reused_s": edit["first_token_seconds"][1],
             })
@@ -101,106 +110,11 @@ def quality(rows: list) -> str:
     return table(["Model", "Size", "GB", "Top-1, %", "Top-5, %", "KL", "Tokens/s"], out)
 
 
-def unsloth_muse_table() -> str:
-    water = load("muse_glimmer_feedback_2x2048")["packs"]["3.0b"]
-    unsloth = load("muse_glimmer_matched_baselines")["gguf_matched"]["UD-IQ2_XXS"]
-    return table(
-        ["Pack", "GB", "Top-1, %", "KL"],
-        [
-            ["Water 3.0b", f'{water["gb"]:.2f}', f'{water["top1"]:.1f}', f'{water["kl"]:.4f}'],
-            ["Unsloth UD-IQ2_XXS", f'{unsloth["text_size_gb"]:.2f}', f'{unsloth["top1_percent"]:.1f}', f'{unsloth["kl_mean"]:.4f}'],
-        ],
-    )
-
-
-def against_original(rows: list) -> str:
-    chosen = [r for r in rows if r["size"] == "4.0b" and r["original"]]
-    return table(
-        ["Model at 4.0b", "Original, tokens/s", "Water, tokens/s", "Ratio"],
-        [[escape(r["title"]), cell(r["original"], ".0f"), cell(r["speed"], ".0f"), f'{r["speed"] / r["original"]:.1f}x'] for r in chosen],
-    )
-
-
-def mac_table(rows: list) -> str:
-    def fmt_s(sec: float) -> str:
-        return f"{sec / 60:.0f} min" if sec >= 120 else f"{sec:.1f} s"
-
-    return table(
-        ["Prompt tokens", "Context", "Edit, tok/s", "Write, tok/s", "Cold first token", "Reused"],
-        [[r["prompt"], r["context"], f'{r["edit"]:.1f}', f'{r["write"]:.1f}', fmt_s(r["cold_s"]), f'{r["reused_s"]:.2f} s'] for r in rows],
-    )
-
-
-def together() -> str:
-    data = load("batch_and_short_prompts_l4")["batch_step"]
-    models = {"Muse Glimmer 1.5 30B, 3.0b": "Muse-Glimmer-1.5-30B-Water/3.0b", "MiniCPM5 2B, 4.0b": "MiniCPM5-2B-Water/4.0b"}
-    steps = {t: {r["requests"]: r["graph_ms"] for r in data[k] if r["past"] == 200} for t, k in models.items()}
-    counts = [n for n in (1, 2, 4, 8, 16) if all(n in s for s in steps.values())]
-    return table(["Requests", *steps], [[str(n), *(f"{n * 1000 / s[n]:.0f}" for s in steps.values())] for n in counts])
-
-
-def prompts() -> str:
-    data = load("engine_families_a10g_l40s")
-    runs = [("Qwen4 35B A3B, m1.5d4.0", "A10G", data["a10g"]["qwen4_m1.5d4.0"]), ("Qwen3.5 0.8B, 4.0b", "A10G", data["a10g"]["qwen3.5_0.8b_4.0b"]),
-            ("NemoChonk Nano 95B, m1.5d4.0", "L40S", data["l40s"]["nemochonk_m1.5d4.0"])]
-
-    def mean(values: list) -> str:
-        return f"{sum(values) / len(values):,.0f}"
-
-    rows = [[name, gpu, mean(r["prompt_tok_s"]), mean(r["decode_tok_s"])] for name, gpu, at in runs for r in at if r["tokens"] == 8000]
-    return table(["Model", "GPU", "Reading, tokens/s", "Writing, tokens/s"], rows)
-
-
-def fit_plate(orig_gb: float, water_gb: float, gpu_tok_s: float, mac_tok_s: float) -> str:
-    """Proportional SVG drafting plate: 0..orig_gb mapped to y=212..16."""
-    y_base, scale = 212.0, 196.0 / orig_gb
-    y_orig = y_base - orig_gb * scale
-    y_24 = y_base - 24.0 * scale
-    y_16 = y_base - 16.0 * scale
-    water_h = water_gb * scale
-    y_water = y_base - water_h
-    return f"""<figure class="fit-plate" aria-label="Muse Glimmer 30B memory comparison: {orig_gb:.0f} GB BF16 exceeds 24 GB and 16 GB limits; Water 3.0b at {water_gb:.1f} GB fits inside both.">
-    <div class="fit-plate-head">
-        <span>MUSE GLIMMER 30B</span>
-        <span>MEMORY FIT</span>
-    </div>
-    <div class="fit-plate-stage">
-        <svg class="fit-svg" viewBox="0 0 380 236" role="img" aria-hidden="true">
-            <defs>
-                <pattern id="bf16-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-opacity="0.26" stroke-width="1"/>
-                </pattern>
-            </defs>
-            <line x1="16" y1="{y_24:.1f}" x2="364" y2="{y_24:.1f}" stroke="currentColor" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"/>
-            <text x="364" y="{y_24 - 6:.1f}" text-anchor="end" class="fit-limit">24 GB RTX 3090</text>
-            <line x1="16" y1="{y_16:.1f}" x2="364" y2="{y_16:.1f}" stroke="currentColor" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="3 3"/>
-            <text x="364" y="{y_16 - 6:.1f}" text-anchor="end" class="fit-limit">16 GB MACBOOK AIR</text>
-            <line x1="16" y1="{y_base:.1f}" x2="364" y2="{y_base:.1f}" stroke="currentColor" stroke-opacity="0.9" stroke-width="1"/>
-            <rect x="44" y="{y_orig:.1f}" width="84" height="{y_base - y_orig:.1f}" fill="url(#bf16-hatch)" stroke="currentColor" stroke-opacity="0.45" stroke-width="1"/>
-            <text x="86" y="{y_orig + 18:.1f}" text-anchor="middle" class="fit-bar-num-muted">{orig_gb:.0f} GB</text>
-            <text x="86" y="229" text-anchor="middle" class="fit-bar-label">BF16</text>
-            <line x1="128" y1="{y_orig:.1f}" x2="152" y2="{y_orig:.1f}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
-            <line x1="152" y1="{y_orig:.1f}" x2="152" y2="{y_water:.1f}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
-            <line x1="152" y1="{y_water:.1f}" x2="164" y2="{y_water:.1f}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
-            <rect x="164" y="{y_water:.1f}" width="84" height="{water_h:.1f}" fill="currentColor"/>
-            <text x="206" y="{y_water - 8:.1f}" text-anchor="middle" class="fit-bar-num">{water_gb:.1f} GB</text>
-            <text x="206" y="229" text-anchor="middle" class="fit-bar-label">WATER 3.0b</text>
-        </svg>
-    </div>
-    <div class="fit-plate-foot">
-        <div class="fit-stat">
-            <strong>{gpu_tok_s:.0f} tok/s</strong>
-            <span>RTX 3090, DFlash-2</span>
-        </div>
-        <div class="fit-stat">
-            <strong>{mac_tok_s:.0f} tok/s</strong>
-            <span>M5 16 GB, edit</span>
-        </div>
-    </div>
-</figure>"""
-
-
 STYLE = """
+        .hf-link { width: 1.5rem; height: 1.5rem; color: var(--or-text-muted); display: inline-grid; place-items: center; transition: color var(--or-theme-transition); }
+        .hf-link svg { width: 1.15rem; height: 1.15rem; display: block; }
+        .hf-link:hover { color: var(--or-text); }
+
         .download-button { min-height: 52px; padding: 0 1.5rem; font-weight: 600; width: 100%; }
         .install-row { min-width: 0; margin-top: 2rem; display: grid; gap: 0.75rem; }
         .or-copy-field { width: 100%; }
@@ -209,11 +123,6 @@ STYLE = """
         .fit-plate { margin: 0; width: 100%; max-width: 460px; justify-self: end; border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); }
         .fit-plate-head { display: flex; justify-content: space-between; padding: 0.7rem 1rem; border-bottom: 1px solid var(--or-border); font-family: var(--or-font-mono); font-size: 0.7rem; letter-spacing: 0.08em; color: var(--or-text-muted); }
         .fit-plate-stage { padding: 1rem 0.75rem 0.65rem; }
-        .fit-svg { display: block; width: 100%; height: auto; overflow: visible; }
-        .fit-limit { font-family: var(--or-font-mono); font-size: 9px; letter-spacing: 0.06em; fill: var(--or-text-muted); }
-        .fit-bar-num { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text); }
-        .fit-bar-num-muted { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text-muted); }
-        .fit-bar-label { font-family: var(--or-font-mono); font-size: 9.5px; letter-spacing: 0.08em; fill: var(--or-text-muted); }
         .fit-plate-foot { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--or-border); }
         .fit-stat { display: grid; gap: 0.15rem; padding: 0.85rem 1rem; }
         .fit-stat + .fit-stat { border-left: 1px solid var(--or-border); }
@@ -221,25 +130,83 @@ STYLE = """
         .fit-stat span { font-family: var(--or-font-mono); font-size: 0.72rem; color: var(--or-text-muted); }
         @media (max-width: 1024px) { .fit-plate { justify-self: stretch; max-width: none; } }
 
-        .band { max-width: 960px; margin: 0 auto; padding: 4rem 1.5rem; border-top: 1px solid var(--or-border); display: grid; gap: 1.25rem; }
-        .band h2 { font-size: clamp(1.45rem, 2.8vw, 2rem); letter-spacing: -0.03em; }
-        .band p { max-width: 64ch; color: var(--or-text-muted); }
-        .band a, .page a { border-bottom: 1px solid var(--or-border); }
-        .band a:hover, .page a:hover { color: var(--or-accent); border-color: var(--or-accent); }
-        .quiet-link { font-family: var(--or-font-mono); font-size: 0.8rem; justify-self: start; }
-        .cmds { display: grid; gap: 0.65rem; max-width: 640px; }
+        .shell-band, .bench-shell { width: 100%; max-width: 1400px; margin: 0 auto; padding: 3.5rem 1.5rem; }
+        .shell-band { border-top: 1px solid var(--or-border); display: grid; gap: 1.5rem; }
+        .bench-shell { display: grid; gap: 1.5rem; }
 
-        .page { max-width: 920px; margin: 0 auto; padding: 4rem 1.5rem; display: grid; gap: 3.5rem; }
-        .page section { display: grid; gap: 1rem; min-width: 0; }
-        .page h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -0.03em; }
-        .page p, .page li { max-width: 68ch; color: var(--or-text-muted); }
-        .page ul { padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+        .plate-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--or-border); border-bottom: 1px solid var(--or-border); }
+        .plate-grid-3 > * + * { border-left: 1px solid var(--or-border); }
+        .spec-cell { padding: 1.5rem 1.5rem 1.35rem; display: grid; gap: 0.7rem; min-width: 0; align-content: start; }
+        .spec-cell:first-child { padding-left: 0; }
+        .spec-kicker { font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--or-text-muted); }
+        .spec-num { font-family: var(--or-font-mono); font-size: clamp(2rem, 3.2vw, 2.6rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+        .spec-bar { height: 6px; background: var(--or-grid); position: relative; }
+        .spec-bar > span { display: block; height: 100%; background: var(--or-text); }
+        .spec-foot { font-family: var(--or-font-mono); font-size: 0.74rem; color: var(--or-text-muted); line-height: 1.45; }
+
+        .plate { border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
+        .plate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.65rem 1rem; border-bottom: 1px solid var(--or-border); font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text-muted); }
+        .plate-body { padding: 1.15rem 1rem 0.75rem; min-width: 0; }
+        .plate-foot { padding: 0.65rem 1rem; border-top: 1px solid var(--or-grid); font-family: var(--or-font-mono); font-size: 0.74rem; line-height: 1.5; color: var(--or-text-muted); }
+
+        .plate-grid-asym { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.25rem; }
+        .pareto-split { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 2.5rem; align-items: center; }
+        .install-split { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); gap: 2.5rem; align-items: center; }
+        .delta-pair { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--or-border); border-bottom: 1px solid var(--or-border); margin: 0.5rem 0; }
+        .delta-pair > div { padding: 1rem 0; display: grid; gap: 0.2rem; }
+        .delta-pair > div + div { padding-left: 1.25rem; border-left: 1px solid var(--or-border); }
+        .delta-pair strong { font-family: var(--or-font-mono); font-size: 1.65rem; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+        .delta-pair span { font-family: var(--or-font-mono); font-size: 0.72rem; color: var(--or-text-muted); }
+
+        .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: end; padding-bottom: 1.25rem; border-bottom: 1px solid var(--or-border); }
+        .masthead h1 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); letter-spacing: -0.04em; line-height: 1; }
+        .masthead p { max-width: 62ch; margin-top: 0.65rem; color: var(--or-text-muted); }
+        .jump-strip { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-family: var(--or-font-mono); font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--or-text-muted); }
+        .jump-strip a:hover, .inline-link:hover { color: var(--or-accent); border-color: var(--or-accent); }
+        .inline-link { border-bottom: 1px solid var(--or-border); font-family: var(--or-font-mono); font-size: 0.78rem; justify-self: start; }
+        .cmds { display: grid; gap: 0.65rem; }
+        .text-block { display: grid; gap: 0.85rem; }
+        .text-block h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); letter-spacing: -0.03em; }
+        .text-block p { max-width: 52ch; color: var(--or-text-muted); }
+
+        .chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .svg-grid { stroke: var(--or-grid); stroke-width: 1; stroke-dasharray: 2 3; }
+        .svg-grid-soft { stroke: var(--or-grid); stroke-width: 1; opacity: 0.5; }
+        .svg-axis { stroke: var(--or-text-muted); stroke-width: 1; }
+        .svg-line-muted { stroke: var(--or-text-muted); stroke-width: 1.2; opacity: 0.7; }
+        .svg-tick { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text-muted); font-variant-numeric: tabular-nums; }
+        .svg-axis-label { font-family: var(--or-font-mono); font-size: 10px; letter-spacing: 0.08em; fill: var(--or-text-muted); }
+        .svg-pt { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text); }
+        .svg-pt-muted { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text-muted); }
+        .svg-pt-accent { font-family: var(--or-font-mono); font-size: 10.5px; font-weight: 700; fill: var(--or-accent); }
+        .svg-val { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text); }
+        .svg-val-muted { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text-muted); }
+
+        .raw-drawer { border: 1px solid var(--or-border); background: var(--or-bg); }
+        .raw-drawer summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text); }
+        .raw-drawer summary::-webkit-details-marker { display: none; }
+        .raw-drawer summary::after { content: "+"; font-size: 1rem; color: var(--or-text-muted); }
+        .raw-drawer[open] summary::after { content: "-"; }
+        .raw-drawer[open] summary { border-bottom: 1px solid var(--or-border); }
+        .raw-drawer-body { padding: 0.5rem 1rem 1rem; }
         .scroll { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
         th, td { padding: 0.55rem 0.75rem 0.55rem 0; text-align: left; white-space: nowrap; }
         th { font-weight: 600; border-bottom: 1px solid var(--or-border); }
         td { border-bottom: 1px solid var(--or-grid); }
         .n { text-align: right; padding-left: 0.75rem; }
+
+        .method-cell { padding: 1.25rem 1.5rem; display: grid; gap: 0.45rem; align-content: start; }
+        .method-cell:first-child { padding-left: 0; }
+        .method-cell h3 { font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text-muted); }
+        .method-cell p { font-size: 0.88rem; color: var(--or-text-muted); line-height: 1.55; }
+        .method-cell a { border-bottom: 1px solid var(--or-border); }
+
+        @media (max-width: 1024px) {
+            .plate-grid-asym, .pareto-split, .install-split, .masthead, .plate-grid-3 { grid-template-columns: 1fr; }
+            .plate-grid-3 > * + * { border-left: 0; border-top: 1px solid var(--or-border); }
+            .spec-cell, .method-cell { padding-inline: 0; }
+        }
 """
 
 
@@ -256,6 +223,16 @@ def page(path: str, title: str, description: str, main: str) -> None:
     print(out.relative_to(ROOT))
 
 
+def plate(pid: str, title: str, right: str, body: str, foot: str) -> str:
+    return (
+        f'<article class="plate" id="{pid}">'
+        f'<header class="plate-head"><span>{escape(title)}</span><span>{escape(right)}</span></header>'
+        f'<div class="plate-body">{body}</div>'
+        f'<footer class="plate-foot">{escape(foot)}</footer>'
+        f'</article>'
+    )
+
+
 def command(text: str) -> str:
     return (f'<div class="or-copy-field"><span class="or-copy-prefix">$</span><code>{escape(text)}</code>'
             '<button class="or-copy-button" aria-label="Copy command"><span class="or-copy-icon" aria-hidden="true"></span></button></div>')
@@ -265,21 +242,17 @@ def main() -> None:
     rows = packs()
     by_name = {(r["title"], r["size"]): r for r in rows}
     muse = by_name[("Muse Glimmer 1.5 30B", "3.0b")]
-    muse_fb = load("muse_glimmer_feedback_2x2048")["packs"]["3.0b"]
+    muse_fb = load("muse_glimmer_feedback_2x2048")
+    muse_base = load("muse_glimmer_matched_baselines")
+    muse_pub = muse_fb["packs"]["3.0b"]
+    unsloth_iq2 = muse_base["gguf_matched"]["UD-IQ2_XXS"]
     nemo = by_name[("NemoChonk Nano 95B", "m1.5d4.0")]
+    nemo_src_gb = load("nemochonk_nano_95b_calibration")["source_gib"] * GIB
     lfm3 = by_name[("LFM3 Omni 2B", "4.0b")]
+    batch_data = load("batch_and_short_prompts_l4")
+    engine_data = load("engine_families_a10g_l40s")
     mac = mac_speeds()
     mac_short = mac[0]
-
-    verified = table(
-        ["Model", "Size", "Measured speed"],
-        [
-            ["Muse Glimmer 1.5 30B (Water 3.0b)", f'{muse_fb["gb"]:.1f} GB ({muse["original_gb"]:.0f} GB BF16)',
-             f'{muse["draft_speed"]:.0f} tok/s RTX 3090 (DFlash-2), {mac_short["edit"]:.0f} tok/s edit / {mac_short["write"]:.0f} tok/s write (M5 16 GB)'],
-            ["NemoChonk Nano 95B (Water m1.5d4.0)", f'{nemo["gb"]:.1f} GB', f'{nemo["speed"]:.0f} tok/s RTX 3090 (--cpu-embed)'],
-            ["LFM3 Omni 2B (Water 4.0b)", f'{lfm3["gb"]:.1f} GB', f'{lfm3["speed"]:.0f} tok/s vs {lfm3["original"]:.0f} tok/s BF16 ({lfm3["speed"] / lfm3["original"]:.1f}x)'],
-        ],
-    )
 
     home = f"""<main>
         <section class="or-hero">
@@ -295,83 +268,140 @@ def main() -> None:
                     <p class="meta">Open source / Linux (NVIDIA) / macOS (Apple silicon)</p>
                 </div>
                 <div class="or-hero-visual">
-                    {fit_plate(muse["original_gb"], muse_fb["gb"], muse["draft_speed"], mac_short["edit"])}
+                    {fit_plate(muse["original_gb"], muse_pub["gb"], muse["draft_speed"], mac_short["edit"])}
                 </div>
             </div>
         </section>
 
-        <section class="band">
-            <h2>Verified numbers.</h2>
-            <p>Measured on an RTX 3090 and an Apple M5 16 GB MacBook Air.</p>
-            {verified}
-            <a class="quiet-link" href="/benchmarks/">All ten model families</a>
-        </section>
-
-        <section class="band">
-            <h2>Same size, lower error.</h2>
-            <p>Muse Glimmer 1.5 30B against Unsloth UD-IQ2_XXS on 2,046 held-out WikiText-2 predictions. Lower KL is better.</p>
-            {unsloth_muse_table()}
-        </section>
-
-        <section class="band" id="install">
-            <h2>Start in two commands.</h2>
-            <p>After installing, start a model and connect your coding agent.</p>
-            <div class="cmds">
-                {command("water start muse-glimmer-1.5-30b:3.0b --context 32768")}
-                {command("water connect opencode")}
+        <section class="shell-band">
+            <div class="plate-grid-3">
+                <div class="spec-cell">
+                    <span class="spec-kicker">Muse Glimmer 1.5 30B / 3.0b</span>
+                    <div class="spec-num">{muse_pub["gb"]:.1f} GB</div>
+                    <div class="spec-bar"><span style="width:{100.0 * muse_pub["gb"] / muse["original_gb"]:.1f}%"></span></div>
+                    <p class="spec-foot">Down from {muse["original_gb"]:.0f} GB BF16. {muse["draft_speed"]:.0f} tok/s RTX 3090 (DFlash-2), {mac_short["edit"]:.0f} tok/s M5 edit.</p>
+                </div>
+                <div class="spec-cell">
+                    <span class="spec-kicker">NemoChonk Nano 95B / m1.5d4.0</span>
+                    <div class="spec-num">{nemo["gb"]:.1f} GB</div>
+                    <div class="spec-bar"><span style="width:{100.0 * nemo["gb"] / nemo_src_gb:.1f}%"></span></div>
+                    <p class="spec-foot">Down from {nemo_src_gb:.0f} GB MXFP4+BF16. {nemo["speed"]:.0f} tok/s RTX 3090 (--cpu-embed), 166 tok/s L40S.</p>
+                </div>
+                <div class="spec-cell">
+                    <span class="spec-kicker">LFM3 Omni 2B / 4.0b</span>
+                    <div class="spec-num">{lfm3["speed"] / lfm3["original"]:.2f}x</div>
+                    <div class="spec-bar"><span style="width:{100.0 * lfm3["original"] / lfm3["speed"]:.1f}%"></span></div>
+                    <p class="spec-foot">{lfm3["speed"]:.0f} vs {lfm3["original"]:.0f} tok/s uncompressed on RTX 3090. {lfm3["gb"]:.1f} GB on disk.</p>
+                </div>
             </div>
-            <p class="meta">Full methodology and raw JSON results live <a href="{GITHUB}/tree/main/benchmarks/results">on GitHub</a>.</p>
+            <a class="inline-link" href="/benchmarks/">Open all 6 benchmark plates</a>
+        </section>
+
+        <section class="shell-band">
+            <div class="pareto-split">
+                <div class="text-block">
+                    <h2>Same size, lower error.</h2>
+                    <p>Muse Glimmer 1.5 30B Water 3.0b against Unsloth UD-IQ2_XXS on 2,046 held-out WikiText-2 predictions. Lower KL is better.</p>
+                    <div class="delta-pair">
+                        <div>
+                            <strong style="color: var(--or-accent);">{muse_pub["kl"]:.4f}</strong>
+                            <span>Water 3.0b ({muse_pub["gb"]:.2f} GB)</span>
+                        </div>
+                        <div>
+                            <strong>{unsloth_iq2["kl_mean"]:.4f}</strong>
+                            <span>Unsloth UD-IQ2_XXS ({unsloth_iq2["text_size_gb"]:.2f} GB)</span>
+                        </div>
+                    </div>
+                    <a class="inline-link" href="/benchmarks/#pareto">Inspect full Pareto curve</a>
+                </div>
+                {plate("home-pareto", "Muse Glimmer 30B", "KL vs Text GB", pareto_svg(muse_fb, muse_base, compact=True),
+                       "Solid dot: published 3.0b. Hollow accent dots: eval feedback packs (3.6b, 4.0b, 4.5b). Squares: Unsloth GGUF text weights.")}
+            </div>
+        </section>
+
+        <section class="shell-band" id="install">
+            <div class="install-split">
+                <div class="text-block">
+                    <h2>Start in two commands.</h2>
+                    <p>After installing, start a model and connect your coding agent. Raw JSON results live <a class="inline-link" href="{GITHUB}/tree/main/benchmarks/results">on GitHub</a>.</p>
+                </div>
+                <div class="cmds">
+                    {command("water start muse-glimmer-1.5-30b:3.0b --context 32768")}
+                    {command("water connect opencode")}
+                </div>
+            </div>
         </section>
     </main>"""
     page("", "Water: big models on your machine",
          "Compress language models to fit your memory and run them fast locally.", home)
 
-    bench = f"""<main class="page">
-        <section>
-            <h1>Benchmarks</h1>
-            <p>Size, prediction quality, and speed of every published Water pack, generated directly from raw results.</p>
-        </section>
-        <section>
-            <h2>Size, quality and speed</h2>
-            <p>Top-1 and Top-5 show how often the compressed model keeps the original's best prediction(s). KL measures how far its predictions moved; 0 is identical. Speed is one request on an RTX 3090 (* with DFlash-2 drafting).</p>
-            {quality(rows)}
-            <p>An empty speed was not measured on the current kernels, or the model does not fit on that GPU. Muse Glimmer at 5.0b and 6.0b downloads 3.8 GB more than shown, for images and video. Qwen4 also reads a 42 GB table from disk. Muse Glimmer 3.0b and 3.9b speeds were measured before today's smaller 10.6 GB 3.0b pack replaced the 12.7 GB pack.</p>
-        </section>
-        <section>
-            <h2>Against Unsloth at matched size</h2>
-            <p>Published Muse Glimmer 1.5 30B Water 3.0b against Unsloth UD-IQ2_XXS on 2,046 held-out WikiText-2 predictions.</p>
-            {unsloth_muse_table()}
-        </section>
-        <section>
-            <h2>Apple M5 16 GB (Muse Glimmer 1.5 30B, 3.0b)</h2>
-            <p>Greedy decode with DFlash-2 drafting and copy matching, median of 3 runs on a cool MacBook Air. Up to 11.37 GiB GPU memory at 256k context.</p>
-            {mac_table(mac)}
-        </section>
-        <section>
-            <h2>Against the original</h2>
-            <p>Smaller weights are read faster. RTX 3090, for the models whose original fits.</p>
-            {against_original(rows)}
-        </section>
-        <section>
-            <h2>Several requests at once</h2>
-            <p>Tokens per second of all requests together, on an L4 with 24 GB.</p>
-            {together()}
-        </section>
-        <section>
-            <h2>Long prompts</h2>
-            <p>With 8,000 tokens of context, through the server.</p>
-            {prompts()}
-        </section>
-        <section>
-            <h2>How this was measured</h2>
-            <ul>
-                <li>Quality uses held-out WikiText-2 text: 4,088 tokens for models up to 9B, 2,046 for the larger ones. It compares every prediction with the original model's.</li>
-                <li>It measures predictions, not downstream task scores.</li>
-                <li>The raw results are <a href="{GITHUB}/tree/main/benchmarks/results">on GitHub</a>, and this page is generated from them.</li>
-            </ul>
+    bench = f"""<main class="bench-shell">
+        <header class="masthead">
+            <div>
+                <h1>Benchmarks</h1>
+                <p>Interactive drafting plates generated directly from raw JSON measurements across 10 published model families.</p>
+            </div>
+            <nav class="jump-strip" aria-label="Benchmark sections">
+                <a href="#pareto">01 Pareto</a>
+                <a href="#speed">02 Speed</a>
+                <a href="#batch">03 Batch</a>
+                <a href="#metal">04 Metal</a>
+                <a href="#ratio">05 Ratio</a>
+                <a href="#server">06 Server</a>
+                <a href="#raw">07 Raw</a>
+            </nav>
+        </header>
+
+        {plate("pareto", "01 / Muse Glimmer 30B Pareto Frontier", "KL vs Text GB, 2,046 tokens",
+               pareto_svg(muse_fb, muse_base, compact=False),
+               "3.0b is the published pack (Qwen3.5 4B chat text; replaced 12.66 GB, KL 0.0926). Hollow dots (3.6b, 4.0b, 4.5b) are eval feedback packs. Sizes exclude vision weights. UD-Q3_K_XL ties 4.0b within 1 SE; UD-IQ4_XS edges 4.5b on mean KL.")}
+
+        <div class="plate-grid-asym">
+            {plate("speed", "02 / Decode Speed vs Pack Size", "RTX 3090, Log GB",
+                   speed_vs_size_svg(rows),
+                   "Lollipops link bare decode to DFlash-2 drafted speed. NemoChonk 95B runs via --cpu-embed (20.6 GB GPU weights / 27.2 GB disk). Muse 30B speeds were measured on the prior 12.66 GB 3.0b pack.")}
+            {plate("ratio", "05 / Speedup vs Original BF16", "4.0b, RTX 3090",
+                   ratio_svg(rows),
+                   "Memory-bound models (4B, 9B) accelerate up to 2.46x. Compute-bound 0.8B pays dequant overhead (0.81x).")}
+        </div>
+
+        {plate("batch", "03 / Concurrent Batch Scaling", "NVIDIA L4 24 GB",
+               batch_svg(batch_data),
+               "Twin scales avoid distorting Muse Glimmer against MiniCPM5. BatchGraph past=3000 stops at 8 requests for Muse (16 not measured). MiniCPM5 scales 1,013 vs 71 tok/s eager (14.3x) at 16 requests.")}
+
+        <div class="plate-grid-asym">
+            {plate("metal", "04 / Apple M5 16 GB Context Scaling", "Muse 30B 3.0b, 3-run median + range",
+                   metal_svg(mac),
+                   "*Short prompts: 1,287 tokens (edit) and 231 tokens (write). Whiskers show min to max of 3 runs. Cold 261k prefill (75 min) swapped 1,366 MiB on run 0; reused prompt hits 0.66 to 1.18 s.")}
+            {plate("server", "06 / 8k-Context Server Throughput", "A10G / L40S, mean of 2 runs",
+                   server_svg(engine_data),
+                   "Qwen4 35B A3B A10G run used zeros in place of the disk n-gram table (same work per token). Muse 30B includes DFlash-2 drafting.")}
+        </div>
+
+        <details class="raw-drawer" id="raw">
+            <summary><span>07 / Raw Reference Table</span><span>10 families / {len(rows)} published packs</span></summary>
+            <div class="raw-drawer-body">
+                {quality(rows)}
+                <p class="plate-foot" style="border-top:0; padding-inline:0;">* Speed measured with DFlash-2 drafting. Empty speed was not measured on current kernels or exceeds 24 GB VRAM. Qwen4 reads a 42 GB n-gram table from disk. Muse 5.0b/6.0b include 3.8 GB vision weights on download.</p>
+            </div>
+        </details>
+
+        <section class="plate-grid-3">
+            <div class="method-cell">
+                <h3>Protocol</h3>
+                <p>Held-out WikiText-2 predictions: 4,088 tokens for models up to 9B, 2,046 tokens for larger models, compared against the original model's logits.</p>
+            </div>
+            <div class="method-cell">
+                <h3>Scope</h3>
+                <p>KL, Top-1, and Top-5 measure distribution preservation against the original. They are not downstream task scores for coding or math.</p>
+            </div>
+            <div class="method-cell">
+                <h3>Raw JSON</h3>
+                <p>Every plate and table on this page is generated directly from <a href="{GITHUB}/tree/main/benchmarks/results">benchmarks/results on GitHub</a>.</p>
+            </div>
         </section>
     </main>"""
-    page("benchmarks", "Benchmarks | Water", "Size, quality and speed of every published Water model.", bench)
+    page("benchmarks", "Benchmarks | Water", "Interactive benchmark plates for every published Water model.", bench)
 
 
 if __name__ == "__main__":

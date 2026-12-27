@@ -29,6 +29,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
+        .hf-link { width: 1.5rem; height: 1.5rem; color: var(--or-text-muted); display: inline-grid; place-items: center; transition: color var(--or-theme-transition); }
+        .hf-link svg { width: 1.15rem; height: 1.15rem; display: block; }
+        .hf-link:hover { color: var(--or-text); }
+
         .download-button { min-height: 52px; padding: 0 1.5rem; font-weight: 600; width: 100%; }
         .install-row { min-width: 0; margin-top: 2rem; display: grid; gap: 0.75rem; }
         .or-copy-field { width: 100%; }
@@ -37,11 +41,6 @@
         .fit-plate { margin: 0; width: 100%; max-width: 460px; justify-self: end; border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); }
         .fit-plate-head { display: flex; justify-content: space-between; padding: 0.7rem 1rem; border-bottom: 1px solid var(--or-border); font-family: var(--or-font-mono); font-size: 0.7rem; letter-spacing: 0.08em; color: var(--or-text-muted); }
         .fit-plate-stage { padding: 1rem 0.75rem 0.65rem; }
-        .fit-svg { display: block; width: 100%; height: auto; overflow: visible; }
-        .fit-limit { font-family: var(--or-font-mono); font-size: 9px; letter-spacing: 0.06em; fill: var(--or-text-muted); }
-        .fit-bar-num { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text); }
-        .fit-bar-num-muted { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text-muted); }
-        .fit-bar-label { font-family: var(--or-font-mono); font-size: 9.5px; letter-spacing: 0.08em; fill: var(--or-text-muted); }
         .fit-plate-foot { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--or-border); }
         .fit-stat { display: grid; gap: 0.15rem; padding: 0.85rem 1rem; }
         .fit-stat + .fit-stat { border-left: 1px solid var(--or-border); }
@@ -49,25 +48,83 @@
         .fit-stat span { font-family: var(--or-font-mono); font-size: 0.72rem; color: var(--or-text-muted); }
         @media (max-width: 1024px) { .fit-plate { justify-self: stretch; max-width: none; } }
 
-        .band { max-width: 960px; margin: 0 auto; padding: 4rem 1.5rem; border-top: 1px solid var(--or-border); display: grid; gap: 1.25rem; }
-        .band h2 { font-size: clamp(1.45rem, 2.8vw, 2rem); letter-spacing: -0.03em; }
-        .band p { max-width: 64ch; color: var(--or-text-muted); }
-        .band a, .page a { border-bottom: 1px solid var(--or-border); }
-        .band a:hover, .page a:hover { color: var(--or-accent); border-color: var(--or-accent); }
-        .quiet-link { font-family: var(--or-font-mono); font-size: 0.8rem; justify-self: start; }
-        .cmds { display: grid; gap: 0.65rem; max-width: 640px; }
+        .shell-band, .bench-shell { width: 100%; max-width: 1400px; margin: 0 auto; padding: 3.5rem 1.5rem; }
+        .shell-band { border-top: 1px solid var(--or-border); display: grid; gap: 1.5rem; }
+        .bench-shell { display: grid; gap: 1.5rem; }
 
-        .page { max-width: 920px; margin: 0 auto; padding: 4rem 1.5rem; display: grid; gap: 3.5rem; }
-        .page section { display: grid; gap: 1rem; min-width: 0; }
-        .page h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -0.03em; }
-        .page p, .page li { max-width: 68ch; color: var(--or-text-muted); }
-        .page ul { padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+        .plate-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--or-border); border-bottom: 1px solid var(--or-border); }
+        .plate-grid-3 > * + * { border-left: 1px solid var(--or-border); }
+        .spec-cell { padding: 1.5rem 1.5rem 1.35rem; display: grid; gap: 0.7rem; min-width: 0; align-content: start; }
+        .spec-cell:first-child { padding-left: 0; }
+        .spec-kicker { font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--or-text-muted); }
+        .spec-num { font-family: var(--or-font-mono); font-size: clamp(2rem, 3.2vw, 2.6rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+        .spec-bar { height: 6px; background: var(--or-grid); position: relative; }
+        .spec-bar > span { display: block; height: 100%; background: var(--or-text); }
+        .spec-foot { font-family: var(--or-font-mono); font-size: 0.74rem; color: var(--or-text-muted); line-height: 1.45; }
+
+        .plate { border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
+        .plate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.65rem 1rem; border-bottom: 1px solid var(--or-border); font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text-muted); }
+        .plate-body { padding: 1.15rem 1rem 0.75rem; min-width: 0; }
+        .plate-foot { padding: 0.65rem 1rem; border-top: 1px solid var(--or-grid); font-family: var(--or-font-mono); font-size: 0.74rem; line-height: 1.5; color: var(--or-text-muted); }
+
+        .plate-grid-asym { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.25rem; }
+        .pareto-split { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 2.5rem; align-items: center; }
+        .install-split { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); gap: 2.5rem; align-items: center; }
+        .delta-pair { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--or-border); border-bottom: 1px solid var(--or-border); margin: 0.5rem 0; }
+        .delta-pair > div { padding: 1rem 0; display: grid; gap: 0.2rem; }
+        .delta-pair > div + div { padding-left: 1.25rem; border-left: 1px solid var(--or-border); }
+        .delta-pair strong { font-family: var(--or-font-mono); font-size: 1.65rem; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+        .delta-pair span { font-family: var(--or-font-mono); font-size: 0.72rem; color: var(--or-text-muted); }
+
+        .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: end; padding-bottom: 1.25rem; border-bottom: 1px solid var(--or-border); }
+        .masthead h1 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); letter-spacing: -0.04em; line-height: 1; }
+        .masthead p { max-width: 62ch; margin-top: 0.65rem; color: var(--or-text-muted); }
+        .jump-strip { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-family: var(--or-font-mono); font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--or-text-muted); }
+        .jump-strip a:hover, .inline-link:hover { color: var(--or-accent); border-color: var(--or-accent); }
+        .inline-link { border-bottom: 1px solid var(--or-border); font-family: var(--or-font-mono); font-size: 0.78rem; justify-self: start; }
+        .cmds { display: grid; gap: 0.65rem; }
+        .text-block { display: grid; gap: 0.85rem; }
+        .text-block h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); letter-spacing: -0.03em; }
+        .text-block p { max-width: 52ch; color: var(--or-text-muted); }
+
+        .chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .svg-grid { stroke: var(--or-grid); stroke-width: 1; stroke-dasharray: 2 3; }
+        .svg-grid-soft { stroke: var(--or-grid); stroke-width: 1; opacity: 0.5; }
+        .svg-axis { stroke: var(--or-text-muted); stroke-width: 1; }
+        .svg-line-muted { stroke: var(--or-text-muted); stroke-width: 1.2; opacity: 0.7; }
+        .svg-tick { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text-muted); font-variant-numeric: tabular-nums; }
+        .svg-axis-label { font-family: var(--or-font-mono); font-size: 10px; letter-spacing: 0.08em; fill: var(--or-text-muted); }
+        .svg-pt { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text); }
+        .svg-pt-muted { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text-muted); }
+        .svg-pt-accent { font-family: var(--or-font-mono); font-size: 10.5px; font-weight: 700; fill: var(--or-accent); }
+        .svg-val { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text); }
+        .svg-val-muted { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text-muted); }
+
+        .raw-drawer { border: 1px solid var(--or-border); background: var(--or-bg); }
+        .raw-drawer summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text); }
+        .raw-drawer summary::-webkit-details-marker { display: none; }
+        .raw-drawer summary::after { content: "+"; font-size: 1rem; color: var(--or-text-muted); }
+        .raw-drawer[open] summary::after { content: "-"; }
+        .raw-drawer[open] summary { border-bottom: 1px solid var(--or-border); }
+        .raw-drawer-body { padding: 0.5rem 1rem 1rem; }
         .scroll { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
         th, td { padding: 0.55rem 0.75rem 0.55rem 0; text-align: left; white-space: nowrap; }
         th { font-weight: 600; border-bottom: 1px solid var(--or-border); }
         td { border-bottom: 1px solid var(--or-grid); }
         .n { text-align: right; padding-left: 0.75rem; }
+
+        .method-cell { padding: 1.25rem 1.5rem; display: grid; gap: 0.45rem; align-content: start; }
+        .method-cell:first-child { padding-left: 0; }
+        .method-cell h3 { font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text-muted); }
+        .method-cell p { font-size: 0.88rem; color: var(--or-text-muted); line-height: 1.55; }
+        .method-cell a { border-bottom: 1px solid var(--or-border); }
+
+        @media (max-width: 1024px) {
+            .plate-grid-asym, .pareto-split, .install-split, .masthead, .plate-grid-3 { grid-template-columns: 1fr; }
+            .plate-grid-3 > * + * { border-left: 0; border-top: 1px solid var(--or-border); }
+            .spec-cell, .method-cell { padding-inline: 0; }
+        }
     </style>
 </head>
 <body>
@@ -84,16 +141,8 @@
                         <span class="menu-number">01</span>
                         <span class="menu-label">Benchmarks</span>
                     </a>
-                    <a class="menu-item" href="https://huggingface.co/OhRats">
-                        <span class="menu-number">02</span>
-                        <span class="menu-label">Models</span>
-                    </a>
-                    <a class="menu-item" href="https://github.com/OhRats-Technologies/water/blob/main/paper/main.pdf">
-                        <span class="menu-number">03</span>
-                        <span class="menu-label">Paper</span>
-                    </a>
                     <a class="menu-item" href="https://ohrats.party/blog/water">
-                        <span class="menu-number">04</span>
+                        <span class="menu-number">02</span>
                         <span class="menu-label">Blog</span>
                     </a>
                 </div>
@@ -101,10 +150,18 @@
 
             <div class="cta-buttons">
                 <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme"></button>
-                <a class="github-link" href="https://github.com/OhRats-Technologies/water" aria-label="GitHub">
+                <a class="github-link" href="https://github.com/OhRats-Technologies/water" aria-label="GitHub" title="GitHub">
                     <span class="github-icon" aria-hidden="true"></span>
                 </a>
-                <a class="or-button" href="/#install">Install</a>
+                <a class="hf-link" href="https://huggingface.co/OhRats" aria-label="Hugging Face" title="Models on Hugging Face">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="currentColor" aria-hidden="true" focusable="false"><path d="M318.8 72.2C448.8 72.2 554.2 178 554.2 308.5C554.2 326.2 552.3 343.5 548.6 360.2C547.2 366.7 545.5 373 543.5 379.3C550 378.7 556.5 379.9 562.2 382.8C574.8 389.3 582.4 404.5 580.4 418.5C579.7 423.4 578 427.9 575.6 432C580.8 436.2 584.6 442.1 586.4 449.1C587.8 454.6 589.3 466.2 581.6 478C587.4 487.2 588.2 498.6 583.8 508.6C577.6 522.7 562.1 533.9 532.1 545.9C499.6 558.9 465 567.8 429.8 567.8C397.8 567.8 373.9 558.9 358.8 541.4C345.8 543.6 332.5 544.8 318.8 544.8C306.1 544.8 293.6 543.8 281.5 541.9C266.4 559.1 242.7 567.8 210.9 567.8C175.8 567.8 140.9 558.8 108.5 545.9C78.5 533.9 63 522.8 56.8 508.6C52.4 498.7 53.2 487.2 59 478C51.3 466.1 52.7 454.6 54.2 449.1C56 442.1 59.9 436.2 65 432C62.5 427.9 60.9 423.4 60.2 418.5C58.7 408.1 62.2 397.8 69.9 389.3C76 382.6 85 379 94.1 379.1C92.2 373 90.5 366.7 89.1 360.4C85.4 343.7 83.4 326.4 83.4 308.6C83.4 178.1 188.8 72.3 318.8 72.3zM149.5 375C136.5 366.8 127.4 371.4 130.5 388.4C133.6 405.4 187.7 446.6 182.5 455.6C177.3 464.4 159 445.5 158.7 445.1C158.7 445.1 100.5 392 87.9 405.8C75.3 419.6 97.5 431.2 129.2 450.5C160.9 469.8 163.4 474.9 158.9 482.2C154.4 489.5 84.4 430.2 77.8 455.4C71.3 480.5 149.2 487.8 144.5 505.2C139.7 522.6 89.6 472.4 79.3 491.9C69 511.5 150.1 534.5 150.7 534.6C176.9 541.4 243.3 555.9 266.6 521.7C283.3 497.1 282.2 478.6 259.2 455.6C236.2 432.6 222.9 398.9 222.9 398.9C222.9 398.7 217.9 379.4 206.6 381.1C195.2 382.9 186.9 412.1 210.7 430C234.5 447.9 206 460 196.8 443.3C187.6 426.5 162.6 383.4 149.7 375.1zM510.1 388.4C513.2 371.4 504 366.8 491.1 375C478.1 383.3 453.2 426.4 444 443.2C434.8 460 406.3 447.8 430.1 429.9C453.9 412 445.5 382.8 434.2 381C422.9 379.2 417.9 398.8 417.9 398.8C417.8 399 404.5 432.5 381.6 455.5C358.7 478.5 357.5 497 374.2 521.6C397.4 555.8 463.9 541.3 490.1 534.5C491.6 534.1 571.7 511.2 561.5 491.8C551.2 472.3 501.1 522.4 496.2 505.1C491.4 487.8 569.4 480.5 562.9 455.3C556.3 430.2 486.3 489.4 481.8 482.1C477.3 474.8 479.8 469.7 511.5 450.4C543.2 431.1 565.5 419.5 552.8 405.7C540.1 391.9 482 445 482 445C481.6 445.4 463.4 464.3 458.2 455.5C452.9 446.6 507.1 405.4 510.2 388.3zM318.8 96.6C202.2 96.6 107.7 191.5 107.7 308.5C107.7 325.6 109.7 342.3 113.5 358.2C113.5 358.1 113.6 358.1 113.7 358C119.8 350.6 128.6 346.6 138.4 346.6C156.1 346.6 169.5 358.5 179.9 371.5C186.7 362.1 197 356.5 207.8 356.5C228.5 356.5 241 374.6 245.7 390.8C248 396.3 259.3 421.3 276.1 438.2C301.8 464 308.3 490.6 295.5 519.1C311.5 520.9 328.3 520.8 344.7 518.8C332.2 490.4 338.7 463.9 364.3 438.2C381.2 421.3 392.4 396.3 394.8 390.8C399.5 374.6 412 356.5 432.7 356.5C443.6 356.5 453.9 362.1 460.6 371.5C471 358.5 484.4 346.6 502.1 346.6C510.8 346.6 518.7 349.7 524.6 355.5C529.6 333.5 531 309.7 528.7 286.8C517.9 179.9 428 96.5 318.7 96.5zM320.3 330.8C363.9 330.8 399.3 288.8 399.3 316.3C399.3 343.7 380.1 397.2 320.5 397.2C301.3 397.2 286.3 391.7 274.7 383.3C251.5 363.9 241.3 335.1 241.3 316.4C241.3 289 276.7 330.9 320.3 330.9zM307 355.8C298.8 358.2 291.5 362.6 285.5 368.4C307.5 381.2 335.9 381.3 357.2 367.1C351.7 362.2 345.2 358.4 338.1 356.1C333 354.5 327.7 371.9 322.1 371.9C316.9 371.9 311.8 354.3 307 355.7zM179.1 279.5C168.2 279.5 159.3 270.6 159.3 259.7C159.3 248.8 168.2 239.9 179.1 239.9C190 239.9 198.9 248.8 198.9 259.7C198.9 270.6 190 279.5 179.1 279.5zM461.5 279.5C450.6 279.5 441.7 270.6 441.7 259.7C441.7 248.8 450.6 239.9 461.5 239.9C472.4 239.9 481.3 248.8 481.3 259.7C481.3 270.6 472.4 279.5 461.5 279.5zM217.5 224.1C225.4 209.2 243.8 203.6 258.6 211.5C273.4 219.4 279 237.9 271.2 252.7C267.5 259.7 255.7 248.3 248.8 250.8C241.1 253.5 238 269.5 230.2 265.4C215.4 257.5 209.8 239 217.6 224.2zM381.9 211.5C396.7 203.6 415.1 209.2 423 224.1C430.9 239 425.2 257.4 410.4 265.3C402.6 269.5 399.5 253.5 391.7 250.7C384.8 248.3 373 259.7 369.3 252.6C361.4 237.7 367.1 219.3 381.9 211.4z"/></svg>
+                </a>
+                <a class="or-button" href="https://github.com/OhRats-Technologies/water/blob/main/paper/main.pdf">
+                    Paper
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                </a>
             </div>
 
             <button class="mobile-menu-btn" data-menu-toggle aria-controls="mobile-menu" aria-expanded="false" aria-label="Open menu">
@@ -118,16 +175,15 @@
 
         <div class="mobile-menu" id="mobile-menu">
             <a class="mobile-menu-link" href="/benchmarks/">01 Benchmarks</a>
-            <a class="mobile-menu-link" href="https://huggingface.co/OhRats">02 Models</a>
-            <a class="mobile-menu-link" href="https://github.com/OhRats-Technologies/water/blob/main/paper/main.pdf">03 Paper</a>
-            <a class="mobile-menu-link" href="https://ohrats.party/blog/water">04 Blog</a>
+            <a class="mobile-menu-link" href="https://ohrats.party/blog/water">02 Blog</a>
             <a class="mobile-menu-link" href="https://github.com/OhRats-Technologies/water">GitHub</a>
+            <a class="mobile-menu-link" href="https://huggingface.co/OhRats">Hugging Face</a>
             <div class="mobile-divider"></div>
             <div class="mobile-theme-row">
                 <span class="mobile-theme-label">Theme</span>
                 <button class="mobile-theme-btn" data-theme-toggle aria-label="Toggle theme"></button>
             </div>
-            <a class="mobile-menu-link" href="/#install">Install</a>
+            <a class="mobile-menu-link" href="https://github.com/OhRats-Technologies/water/blob/main/paper/main.pdf">Paper</a>
         </div>
     </nav>
 
@@ -151,26 +207,26 @@
         <span>MEMORY FIT</span>
     </div>
     <div class="fit-plate-stage">
-        <svg class="fit-svg" viewBox="0 0 380 236" role="img" aria-hidden="true">
+        <svg class="chart-svg" viewBox="0 0 380 236" role="img" aria-hidden="true">
             <defs>
                 <pattern id="bf16-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                     <line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-opacity="0.26" stroke-width="1"/>
                 </pattern>
             </defs>
             <line x1="16" y1="127.8" x2="364" y2="127.8" stroke="currentColor" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"/>
-            <text x="364" y="121.8" text-anchor="end" class="fit-limit">24 GB RTX 3090</text>
+            <text x="364" y="121.8" text-anchor="end" class="svg-tick">24 GB RTX 3090</text>
             <line x1="16" y1="155.8" x2="364" y2="155.8" stroke="currentColor" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="3 3"/>
-            <text x="364" y="149.8" text-anchor="end" class="fit-limit">16 GB MACBOOK AIR</text>
+            <text x="364" y="149.8" text-anchor="end" class="svg-tick">16 GB MACBOOK AIR</text>
             <line x1="16" y1="212.0" x2="364" y2="212.0" stroke="currentColor" stroke-opacity="0.9" stroke-width="1"/>
             <rect x="44" y="16.0" width="84" height="196.0" fill="url(#bf16-hatch)" stroke="currentColor" stroke-opacity="0.45" stroke-width="1"/>
-            <text x="86" y="34.0" text-anchor="middle" class="fit-bar-num-muted">56 GB</text>
-            <text x="86" y="229" text-anchor="middle" class="fit-bar-label">BF16</text>
+            <text x="86" y="34.0" text-anchor="middle" class="svg-val-muted">56 GB</text>
+            <text x="86" y="229" text-anchor="middle" class="svg-tick">BF16</text>
             <line x1="128" y1="16.0" x2="152" y2="16.0" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
             <line x1="152" y1="16.0" x2="152" y2="174.7" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
             <line x1="152" y1="174.7" x2="164" y2="174.7" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
             <rect x="164" y="174.7" width="84" height="37.3" fill="currentColor"/>
-            <text x="206" y="166.7" text-anchor="middle" class="fit-bar-num">10.6 GB</text>
-            <text x="206" y="229" text-anchor="middle" class="fit-bar-label">WATER 3.0b</text>
+            <text x="206" y="166.7" text-anchor="middle" class="svg-val">10.6 GB</text>
+            <text x="206" y="229" text-anchor="middle" class="svg-tick">WATER 3.0b</text>
         </svg>
     </div>
     <div class="fit-plate-foot">
@@ -188,38 +244,62 @@
             </div>
         </section>
 
-        <section class="band">
-            <h2>Verified numbers.</h2>
-            <p>Measured on an RTX 3090 and an Apple M5 16 GB MacBook Air.</p>
-            <div class="scroll"><table>
-<thead><tr><th>Model</th><th class=n>Size</th><th class=n>Measured speed</th></tr></thead>
-<tbody>
-<tr><td>Muse Glimmer 1.5 30B (Water 3.0b)</td><td class=n>10.6 GB (56 GB BF16)</td><td class=n>100 tok/s RTX 3090 (DFlash-2), 57 tok/s edit / 27 tok/s write (M5 16 GB)</td></tr>
-<tr><td>NemoChonk Nano 95B (Water m1.5d4.0)</td><td class=n>27.2 GB</td><td class=n>104 tok/s RTX 3090 (--cpu-embed)</td></tr>
-<tr><td>LFM3 Omni 2B (Water 4.0b)</td><td class=n>2.1 GB</td><td class=n>333 tok/s vs 206 tok/s BF16 (1.6x)</td></tr>
-</tbody></table></div>
-            <a class="quiet-link" href="/benchmarks/">All ten model families</a>
-        </section>
-
-        <section class="band">
-            <h2>Same size, lower error.</h2>
-            <p>Muse Glimmer 1.5 30B against Unsloth UD-IQ2_XXS on 2,046 held-out WikiText-2 predictions. Lower KL is better.</p>
-            <div class="scroll"><table>
-<thead><tr><th>Pack</th><th class=n>GB</th><th class=n>Top-1, %</th><th class=n>KL</th></tr></thead>
-<tbody>
-<tr><td>Water 3.0b</td><td class=n>10.64</td><td class=n>89.1</td><td class=n>0.0786</td></tr>
-<tr><td>Unsloth UD-IQ2_XXS</td><td class=n>10.74</td><td class=n>89.1</td><td class=n>0.0852</td></tr>
-</tbody></table></div>
-        </section>
-
-        <section class="band" id="install">
-            <h2>Start in two commands.</h2>
-            <p>After installing, start a model and connect your coding agent.</p>
-            <div class="cmds">
-                <div class="or-copy-field"><span class="or-copy-prefix">$</span><code>water start muse-glimmer-1.5-30b:3.0b --context 32768</code><button class="or-copy-button" aria-label="Copy command"><span class="or-copy-icon" aria-hidden="true"></span></button></div>
-                <div class="or-copy-field"><span class="or-copy-prefix">$</span><code>water connect opencode</code><button class="or-copy-button" aria-label="Copy command"><span class="or-copy-icon" aria-hidden="true"></span></button></div>
+        <section class="shell-band">
+            <div class="plate-grid-3">
+                <div class="spec-cell">
+                    <span class="spec-kicker">Muse Glimmer 1.5 30B / 3.0b</span>
+                    <div class="spec-num">10.6 GB</div>
+                    <div class="spec-bar"><span style="width:19.1%"></span></div>
+                    <p class="spec-foot">Down from 56 GB BF16. 100 tok/s RTX 3090 (DFlash-2), 57 tok/s M5 edit.</p>
+                </div>
+                <div class="spec-cell">
+                    <span class="spec-kicker">NemoChonk Nano 95B / m1.5d4.0</span>
+                    <div class="spec-num">27.2 GB</div>
+                    <div class="spec-bar"><span style="width:43.0%"></span></div>
+                    <p class="spec-foot">Down from 63 GB MXFP4+BF16. 104 tok/s RTX 3090 (--cpu-embed), 166 tok/s L40S.</p>
+                </div>
+                <div class="spec-cell">
+                    <span class="spec-kicker">LFM3 Omni 2B / 4.0b</span>
+                    <div class="spec-num">1.61x</div>
+                    <div class="spec-bar"><span style="width:62.0%"></span></div>
+                    <p class="spec-foot">333 vs 206 tok/s uncompressed on RTX 3090. 2.1 GB on disk.</p>
+                </div>
             </div>
-            <p class="meta">Full methodology and raw JSON results live <a href="https://github.com/OhRats-Technologies/water/tree/main/benchmarks/results">on GitHub</a>.</p>
+            <a class="inline-link" href="/benchmarks/">Open all 6 benchmark plates</a>
+        </section>
+
+        <section class="shell-band">
+            <div class="pareto-split">
+                <div class="text-block">
+                    <h2>Same size, lower error.</h2>
+                    <p>Muse Glimmer 1.5 30B Water 3.0b against Unsloth UD-IQ2_XXS on 2,046 held-out WikiText-2 predictions. Lower KL is better.</p>
+                    <div class="delta-pair">
+                        <div>
+                            <strong style="color: var(--or-accent);">0.0786</strong>
+                            <span>Water 3.0b (10.64 GB)</span>
+                        </div>
+                        <div>
+                            <strong>0.0852</strong>
+                            <span>Unsloth UD-IQ2_XXS (10.74 GB)</span>
+                        </div>
+                    </div>
+                    <a class="inline-link" href="/benchmarks/#pareto">Inspect full Pareto curve</a>
+                </div>
+                <article class="plate" id="home-pareto"><header class="plate-head"><span>Muse Glimmer 30B</span><span>KL vs Text GB</span></header><div class="plate-body"><svg class="chart-svg" viewBox="0 0 740 320" role="img" aria-label="Muse Glimmer 30B Pareto frontier: KL divergence vs text weight size in GB for Water and Unsloth GGUF packs"><line x1="62" y1="272.0" x2="706" y2="272.0" class="svg-grid"/><text x="52" y="275.5" text-anchor="end" class="svg-tick">0.00</text><line x1="62" y1="225.9" x2="706" y2="225.9" class="svg-grid"/><text x="52" y="229.4" text-anchor="end" class="svg-tick">0.02</text><line x1="62" y1="179.8" x2="706" y2="179.8" class="svg-grid"/><text x="52" y="183.3" text-anchor="end" class="svg-tick">0.04</text><line x1="62" y1="133.7" x2="706" y2="133.7" class="svg-grid"/><text x="52" y="137.2" text-anchor="end" class="svg-tick">0.06</text><line x1="62" y1="87.6" x2="706" y2="87.6" class="svg-grid"/><text x="52" y="91.1" text-anchor="end" class="svg-tick">0.08</text><line x1="62" y1="41.5" x2="706" y2="41.5" class="svg-grid"/><text x="52" y="45.0" text-anchor="end" class="svg-tick">0.10</text><line x1="79.9" y1="30" x2="79.9" y2="272" class="svg-grid-soft"/><text x="79.9" y="290" text-anchor="middle" class="svg-tick">10</text><line x1="169.3" y1="30" x2="169.3" y2="272" class="svg-grid-soft"/><text x="169.3" y="290" text-anchor="middle" class="svg-tick">11</text><line x1="258.8" y1="30" x2="258.8" y2="272" class="svg-grid-soft"/><text x="258.8" y="290" text-anchor="middle" class="svg-tick">12</text><line x1="348.2" y1="30" x2="348.2" y2="272" class="svg-grid-soft"/><text x="348.2" y="290" text-anchor="middle" class="svg-tick">13</text><line x1="437.7" y1="30" x2="437.7" y2="272" class="svg-grid-soft"/><text x="437.7" y="290" text-anchor="middle" class="svg-tick">14</text><line x1="527.1" y1="30" x2="527.1" y2="272" class="svg-grid-soft"/><text x="527.1" y="290" text-anchor="middle" class="svg-tick">15</text><line x1="616.6" y1="30" x2="616.6" y2="272" class="svg-grid-soft"/><text x="616.6" y="290" text-anchor="middle" class="svg-tick">16</text><line x1="706.0" y1="30" x2="706.0" y2="272" class="svg-grid-soft"/><text x="706.0" y="290" text-anchor="middle" class="svg-tick">17</text><line x1="62" y1="272" x2="706" y2="272" class="svg-axis"/><line x1="62" y1="30" x2="62" y2="272" class="svg-axis"/><text x="384.0" y="310" text-anchor="middle" class="svg-axis-label">TEXT WEIGHTS (GB), SMALLER IS LEFT</text><text x="16" y="151.0" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 151.0)">KL VS BF16 (NATS), LOWER IS BETTER</text><path d="M146.2,75.7 L298.0,137.3 L448.0,200.8 L587.8,225.5 L648.7,193.7" fill="none" class="svg-line-muted"/><g><title>Unsloth NVFP4: 16.36 GB, KL 0.0340, Top-1 92.9%</title><rect x="644.7" y="189.7" width="8" height="8" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/><text x="648.7" y="181.7" text-anchor="middle" class="svg-pt-muted">NVFP4</text></g><g><title>Unsloth UD-Q4_K_XL: 15.69 GB, KL 0.0478, Top-1 92.3%</title><rect x="584.5" y="157.9" width="8" height="8" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/><text x="588.5" y="149.9" text-anchor="middle" class="svg-pt-muted">UD-Q4_K_XL</text></g><g><title>Unsloth UD-IQ4_XS: 15.68 GB, KL 0.0202, Top-1 93.9%</title><rect x="583.8" y="221.5" width="8" height="8" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/><text x="579.8" y="243.5" text-anchor="end" class="svg-pt-muted">UD-IQ4_XS</text></g><g><title>Unsloth UD-Q3_K_XL: 14.12 GB, KL 0.0309, Top-1 92.3%</title><rect x="444.0" y="196.8" width="8" height="8" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/><text x="448.0" y="188.8" text-anchor="middle" class="svg-pt-muted">UD-Q3_K_XL</text></g><g><title>Unsloth UD-Q2_K_XL: 12.44 GB, KL 0.0584, Top-1 91.5%</title><rect x="294.0" y="133.3" width="8" height="8" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/><text x="306.0" y="127.3" text-anchor="start" class="svg-pt-muted">UD-Q2_K_XL</text></g><g><title>Unsloth UD-IQ2_XXS: 10.74 GB, KL 0.0852, Top-1 89.1%</title><rect x="142.2" y="71.7" width="8" height="8" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/><text x="154.2" y="65.7" text-anchor="start" class="svg-pt-muted">UD-IQ2_XXS</text></g><line x1="317.8" y1="58.7" x2="144.0" y2="95.8" stroke="var(--or-text-muted)" stroke-width="1" stroke-dasharray="3 3"/><g><title>Previous 3.0b (replaced): 12.66 GB, KL 0.0926</title><circle cx="317.8" cy="58.7" r="4.5" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.2" stroke-dasharray="2 2"/><text x="324.8" y="62.7" class="svg-pt-muted">prev 3.0b</text></g><path d="M137.0,90.8 L296.7,157.9 L446.6,199.3 L584.9,217.6" fill="none" stroke="var(--or-accent)" stroke-width="1.75" stroke-dasharray="5 3"/><g><title>Water 3.0b (published): 10.64 GB, KL 0.0786 +/- 0.0046, Top-1 89.1%</title><line x1="137.0" y1="101.3" x2="137.0" y2="80.3" stroke="var(--or-accent)" stroke-width="1.2" stroke-opacity="0.7"/><circle cx="137.0" cy="90.8" r="6" fill="var(--or-accent)" stroke="var(--or-accent)" stroke-width="2"/><text x="137.0" y="110.8" text-anchor="middle" class="svg-pt-accent">Water 3.0b</text></g><g><title>Water 3.6b (eval): 12.42 GB, KL 0.0495 +/- 0.0026, Top-1 91.6%</title><line x1="296.7" y1="164.0" x2="296.7" y2="151.8" stroke="var(--or-accent)" stroke-width="1.2" stroke-opacity="0.7"/><circle cx="296.7" cy="157.9" r="4.5" fill="var(--or-bg)" stroke="var(--or-accent)" stroke-width="2"/><text x="288.7" y="177.9" text-anchor="end" class="svg-pt-accent">Water 3.6b</text></g><g><title>Water 4.0b (eval): 14.10 GB, KL 0.0316 +/- 0.0019, Top-1 93.3%</title><line x1="446.6" y1="203.7" x2="446.6" y2="194.9" stroke="var(--or-accent)" stroke-width="1.2" stroke-opacity="0.7"/><circle cx="446.6" cy="199.3" r="4.5" fill="var(--or-bg)" stroke="var(--or-accent)" stroke-width="2"/><text x="436.6" y="217.3" text-anchor="end" class="svg-pt-accent">Water 4.0b</text></g><g><title>Water 4.5b (eval): 15.65 GB, KL 0.0236 +/- 0.0017, Top-1 94.1%</title><line x1="584.9" y1="221.5" x2="584.9" y2="213.6" stroke="var(--or-accent)" stroke-width="1.2" stroke-opacity="0.7"/><circle cx="584.9" cy="217.6" r="4.5" fill="var(--or-bg)" stroke="var(--or-accent)" stroke-width="2"/><text x="576.9" y="205.6" text-anchor="end" class="svg-pt-accent">Water 4.5b</text></g></svg></div><footer class="plate-foot">Solid dot: published 3.0b. Hollow accent dots: eval feedback packs (3.6b, 4.0b, 4.5b). Squares: Unsloth GGUF text weights.</footer></article>
+            </div>
+        </section>
+
+        <section class="shell-band" id="install">
+            <div class="install-split">
+                <div class="text-block">
+                    <h2>Start in two commands.</h2>
+                    <p>After installing, start a model and connect your coding agent. Raw JSON results live <a class="inline-link" href="https://github.com/OhRats-Technologies/water/tree/main/benchmarks/results">on GitHub</a>.</p>
+                </div>
+                <div class="cmds">
+                    <div class="or-copy-field"><span class="or-copy-prefix">$</span><code>water start muse-glimmer-1.5-30b:3.0b --context 32768</code><button class="or-copy-button" aria-label="Copy command"><span class="or-copy-icon" aria-hidden="true"></span></button></div>
+                    <div class="or-copy-field"><span class="or-copy-prefix">$</span><code>water connect opencode</code><button class="or-copy-button" aria-label="Copy command"><span class="or-copy-icon" aria-hidden="true"></span></button></div>
+                </div>
+            </div>
         </section>
     </main>
 
