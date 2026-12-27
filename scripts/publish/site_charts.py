@@ -239,8 +239,8 @@ def metal_svg(mac_rows: List[dict]) -> str:
         f'</g>'
     )
 
-    elems.append(f'<text x="{ml - 10}" y="{h - mb + 44}" text-anchor="end" class="svg-tick">Cold</text>')
-    elems.append(f'<text x="{ml - 10}" y="{h - mb + 62}" text-anchor="end" class="svg-tick">Reuse</text>')
+    elems.append(f'<text x="{ml - 10}" y="{h - mb + 44}" text-anchor="end" class="svg-tick">First run</text>')
+    elems.append(f'<text x="{ml - 10}" y="{h - mb + 62}" text-anchor="end" class="svg-tick">Cached</text>')
     for i, r in enumerate(mac_rows):
         x = px(i)
         elems.append(f'<text x="{x:.1f}" y="{h - mb + 20}" text-anchor="middle" class="svg-pt">{escape(r["label"])}</text>')

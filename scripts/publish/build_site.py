@@ -319,7 +319,7 @@ def main() -> None:
 
             {plate("metal", "Apple M5 Context Scaling", "Muse 30B 3.0b, 16 GB",
                    metal_svg(mac),
-                   "Short: 1,287 tok (edit), 231 (write). Whiskers: 3-run range. Cold 261k prefill: 75 min (1.4 GB swapped); reuse: 0.7 to 1.2 s.")}
+                   "* 1,287 tokens (edit), 231 (write). Vertical bars show 3-run range. First 261k prompt swapped 1.4 GB to SSD (75 min); cached follow-ups start in under 1.2 s.")}
 
             <details class="raw-drawer" id="raw">
                 <summary><span>Raw Table</span><span>10 families / {len(rows)} packs</span></summary>
