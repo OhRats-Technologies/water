@@ -160,11 +160,11 @@ def decode_bars_svg(rows: List[dict]) -> str:
         ("d1 Omni 2B (4.0b)", by_key[("d1 Omni 2B", "4.0b")]["speed"], "2.1 GB", False),
         ("MiniCPM5 2B (4.0b)", by_key[("MiniCPM5 2B", "4.0b")]["speed"], "2.1 GB", False),
         ("NemoChonk 95B (m1.5d4.0)", by_key[("NemoChonk Nano 95B", "m1.5d4.0")]["speed"], "27.2 GB, --cpu-embed", True),
-        ("Muse 30B (3.0b, DFlash-2)", by_key[("Muse Glimmer 1.5 30B", "3.0b")]["draft_speed"], "12.7 GB measured", True),
+        ("Muse 30B (3.0b, DFlash-2)", by_key[("Muse Glimmer 1.5 30B", "3.0b")]["draft_speed"], "12.7 GB", True),
         ("Qwen4 35B A3B (m1.5d4.0)", by_key[("Qwen4 35B A3B", "m1.5d4.0")]["speed"], "8.9 GB trunk", False),
     ]
-    w, h = 720, 320
-    ml, mr, mt, mb = 198, 168, 28, 36
+    w, h = 1160, 290
+    ml, mr, mt, mb = 212, 190, 20, 36
     pw = w - ml - mr
     ymax = 360.0
     row_h = (h - mt - mb) / len(items)
@@ -173,7 +173,7 @@ def decode_bars_svg(rows: List[dict]) -> str:
         xx = ml + (xt / ymax) * pw
         elems.append(f'<line x1="{xx:.1f}" y1="{mt}" x2="{xx:.1f}" y2="{h - mb}" class="svg-grid-soft"/>')
         elems.append(f'<text x="{xx:.1f}" y="{h - mb + 18}" text-anchor="middle" class="svg-tick">{xt}</text>')
-    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 6}" text-anchor="middle" class="svg-axis-label">TOK/S (RTX 3090)</text>')
+    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 4}" text-anchor="middle" class="svg-axis-label">TOK/S</text>')
     for i, (label, val, note, accent) in enumerate(items):
         yc = mt + (i + 0.5) * row_h
         bh = min(20.0, row_h * 0.54)
@@ -181,48 +181,11 @@ def decode_bars_svg(rows: List[dict]) -> str:
         fill = "var(--or-accent)" if accent else "var(--or-text)"
         elems.append(
             f'<g><title>{escape(label)}: {val:.1f} tok/s ({escape(note)})</title>'
-            f'<text x="{ml - 10}" y="{yc + 4:.1f}" text-anchor="end" class="svg-pt">{escape(label)}</text>'
+            f'<text x="{ml - 12}" y="{yc + 4:.1f}" text-anchor="end" class="svg-pt">{escape(label)}</text>'
             f'<rect x="{ml}" y="{yc - bh / 2:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="{fill}"/>'
-            f'<text x="{ml + bw + 8:.1f}" y="{yc + 4:.1f}" class="svg-tick">{val:.0f} tok/s  {escape(note)}</text></g>'
+            f'<text x="{ml + bw + 8:.1f}" y="{yc + 4:.1f}" class="svg-tick">{val:.0f}  {escape(note)}</text></g>'
         )
     return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="Measured RTX 3090 decode speed by model">{"".join(elems)}</svg>'
-
-
-def ratio_svg(rows: List[dict]) -> str:
-    chosen = sorted([r for r in rows if r["size"] == "4.0b" and r["original"]], key=lambda r: r["speed"] / r["original"], reverse=True)
-    w, h = 540, 400
-    ml, mr, mt, mb = 118, 56, 36, 42
-    pw, ph = w - ml - mr, h - mt - mb
-    x0, x1 = 0.5, 2.7
-    px = lambda v: ml + (v - x0) / (x1 - x0) * pw
-    x10 = px(1.0)
-    row_h = ph / len(chosen)
-
-    elems = []
-    for xt in (0.5, 1.0, 1.5, 2.0, 2.5):
-        xx = px(xt)
-        cls = "svg-axis" if xt == 1.0 else "svg-grid-soft"
-        elems.append(f'<line x1="{xx:.1f}" y1="{mt}" x2="{xx:.1f}" y2="{h - mb}" class="{cls}"/>')
-        elems.append(f'<text x="{xx:.1f}" y="{h - mb + 18}" text-anchor="middle" class="svg-tick">{xt:.1f}x</text>')
-    elems.append(f'<text x="{x10:.1f}" y="{mt - 12}" text-anchor="middle" class="svg-tick">BF16 PARITY</text>')
-    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 8}" text-anchor="middle" class="svg-axis-label">SPEED RATIO VS ORIGINAL BF16 (RTX 3090)</text>')
-
-    for i, r in enumerate(chosen):
-        ratio = r["speed"] / r["original"]
-        yc = mt + (i + 0.5) * row_h
-        bh = min(24.0, row_h * 0.54)
-        left, right = min(x10, px(ratio)), max(x10, px(ratio))
-        fill = "var(--or-accent)" if ratio >= 1.9 else ("var(--or-text)" if ratio >= 1.0 else "var(--or-text-muted)")
-        opacity = "1" if ratio >= 1.0 else "0.45"
-        val_x = right + 7 if ratio >= 1.0 else left - 7
-        anchor = "start" if ratio >= 1.0 else "end"
-        elems.append(
-            f'<g><title>{escape(r["title"])} 4.0b: {r["speed"]:.1f} vs {r["original"]:.1f} tok/s BF16 ({ratio:.2f}x)</title>'
-            f'<text x="{ml - 10}" y="{yc + 4:.1f}" text-anchor="end" class="svg-pt">{escape(r["title"])}</text>'
-            f'<rect x="{left:.1f}" y="{yc - bh / 2:.1f}" width="{max(1.5, right - left):.1f}" height="{bh:.1f}" fill="{fill}" fill-opacity="{opacity}"/>'
-            f'<text x="{val_x:.1f}" y="{yc + 4:.1f}" text-anchor="{anchor}" class="svg-tick">{ratio:.2f}x</text></g>'
-        )
-    return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="4.0b decode speedup ratio compared to original BF16 on RTX 3090">{"".join(elems)}</svg>'
 
 
 def batch_svg(batch_data: dict) -> str:

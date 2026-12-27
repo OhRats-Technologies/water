@@ -11,7 +11,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from site_charts import batch_svg, decode_bars_svg, family_kl_svg, fit_plate, metal_svg, pareto_svg, ratio_svg, server_svg  # noqa: E402
+from site_charts import batch_svg, decode_bars_svg, family_kl_svg, fit_plate, metal_svg, pareto_svg, server_svg  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "benchmarks" / "results"
@@ -311,7 +311,7 @@ def main() -> None:
         tab_panels.append(f'<div class="tab-panel" role="tabpanel" data-panel="{tid}"{hidden}><div class="plate-body">{svg}</div><footer class="plate-foot">{note}</footer></div>')
     pareto_plate = (
         f'<article class="plate" id="pareto">'
-        f'<header class="plate-head"><span>KL vs Pack Size</span><span>All 10 families</span></header>'
+        f'<header class="plate-head"><span>KL vs Pack Size</span><span></span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
         f'{"".join(tab_panels)}'
         f'</article>'
@@ -326,26 +326,21 @@ def main() -> None:
 
             {pareto_plate}
 
-            <div class="plate-grid-asym">
-                {plate("speed", "Decode Speed (RTX 3090)", "Selected published models",
-                       decode_bars_svg(rows),
-                       "Bars show measured single-request decode. Muse Glimmer uses DFlash-2 drafting (measured on the prior 12.7 GB 3.0b pack). NemoChonk 95B runs with --cpu-embed.")}
-                {plate("ratio", "Speedup vs Original BF16", "4.0b, RTX 3090",
-                       ratio_svg(rows),
-                       "Memory-bound models (4B, 9B) accelerate up to 2.46x. Compute-bound 0.8B pays dequant overhead (0.81x).")}
-            </div>
+            {plate("speed", "Decode Speed", "RTX 3090",
+                   decode_bars_svg(rows),
+                   "Muse Glimmer uses DFlash-2 drafting (measured on the prior 12.7 GB 3.0b pack).")}
 
-            {plate("batch", "Concurrent Batch Scaling", "NVIDIA L4 24 GB",
+            {plate("batch", "Batch Scaling", "NVIDIA L4 24 GB",
                    batch_svg(batch_data),
-                   "Twin scales avoid distorting Muse Glimmer against MiniCPM5. BatchGraph past=3000 stops at 8 requests for Muse (16 not measured). MiniCPM5 scales 1,013 vs 71 tok/s eager (14.3x) at 16 requests.")}
+                   "BatchGraph past=3000 stops at 8 requests for Muse. MiniCPM5 scales 1,013 vs 71 eager at 16 requests.")}
 
             <div class="plate-grid-asym">
-                {plate("metal", "Apple M5 16 GB Context Scaling", "Muse 30B 3.0b, 3-run median + range",
+                {plate("metal", "Apple M5 Context Scaling", "Muse 30B 3.0b, 16 GB",
                        metal_svg(mac),
-                       "*Short prompts: 1,287 tokens (edit) and 231 tokens (write). Whiskers show min to max of 3 runs. Cold 261k prefill (75 min) swapped 1,366 MiB on run 0; reused prompt hits 0.66 to 1.18 s.")}
-                {plate("server", "8k-Context Server Throughput", "A10G / L40S, mean of 2 runs",
+                       "*Short prompts: 1,287 tokens (edit), 231 (write). Whiskers show 3-run range. Cold 261k prefill: 75 min (1,366 MiB swapped); reused: 0.66 to 1.18 s.")}
+                {plate("server", "8k Server Throughput", "A10G / L40S",
                        server_svg(engine_data),
-                       "Qwen4 35B A3B A10G run used zeros in place of the disk n-gram table (same work per token). Muse 30B includes DFlash-2 drafting.")}
+                       "Qwen4 A10G run used zeros for the disk n-gram table. Muse includes DFlash-2 drafting.")}
             </div>
 
             <details class="raw-drawer" id="raw">
@@ -377,13 +372,12 @@ def main() -> None:
             <nav class="blog-toc">
                 <div class="blog-toc-label">On this page</div>
                 <ul class="blog-toc-list">
-                    <li class="blog-toc-item"><a href="#pareto" class="is-active">Pareto Frontier</a></li>
+                    <li class="blog-toc-item"><a href="#pareto" class="is-active">KL vs Size</a></li>
                     <li class="blog-toc-item"><a href="#speed">Decode Speed</a></li>
-                    <li class="blog-toc-item"><a href="#ratio">Speedup vs BF16</a></li>
                     <li class="blog-toc-item"><a href="#batch">Batch Scaling</a></li>
                     <li class="blog-toc-item"><a href="#metal">Apple M5 Context</a></li>
-                    <li class="blog-toc-item"><a href="#server">8k Server Throughput</a></li>
-                    <li class="blog-toc-item"><a href="#raw">Raw Reference Table</a></li>
+                    <li class="blog-toc-item"><a href="#server">8k Server</a></li>
+                    <li class="blog-toc-item"><a href="#raw">Raw Table</a></li>
                 </ul>
             </nav>
             <div class="blog-sidebar-actions">
