@@ -162,6 +162,88 @@
     0.252,
     0.265
    ]
+  },
+  "their out reversed": {
+   "kl": 0.433,
+   "median": 0.1668,
+   "top1": 76.25,
+   "entropy original/this": [
+    1.459,
+    1.456
+   ],
+   "best sharpening": 0.9,
+   "kl then": 0.4068,
+   "kl after removing the mean tilt of the other pieces": 0.4389,
+   "pieces": [
+    0.434,
+    0.407,
+    0.529,
+    0.392,
+    0.412,
+    0.423
+   ]
+  }
+ },
+ "on the original experts": {
+  "their out alone": {
+   "kl": 0.0503,
+   "median": 0.0198,
+   "top1": 90.99,
+   "entropy original/this": [
+    1.459,
+    1.48
+   ],
+   "best sharpening": 1.0,
+   "kl then": 0.0503,
+   "kl after removing the mean tilt of the other pieces": 0.0539,
+   "pieces": [
+    0.048,
+    0.043,
+    0.059,
+    0.045,
+    0.044,
+    0.064
+   ]
+  },
+  "noise 1 alone": {
+   "kl": 0.0303,
+   "median": 0.0118,
+   "top1": 93.19,
+   "entropy original/this": [
+    1.459,
+    1.464
+   ],
+   "best sharpening": 1.0,
+   "kl then": 0.0303,
+   "kl after removing the mean tilt of the other pieces": 0.0304,
+   "pieces": [
+    0.03,
+    0.022,
+    0.04,
+    0.026,
+    0.022,
+    0.041
+   ]
+  },
+  "noise 2 alone": {
+   "kl": 0.0327,
+   "median": 0.0126,
+   "top1": 92.55,
+   "entropy original/this": [
+    1.459,
+    1.446
+   ],
+   "best sharpening": 1.0,
+   "kl then": 0.0327,
+   "kl after removing the mean tilt of the other pieces": 0.0335,
+   "pieces": [
+    0.032,
+    0.024,
+    0.04,
+    0.029,
+    0.025,
+    0.047
+   ]
   }
  }
 }

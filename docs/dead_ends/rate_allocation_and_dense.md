@@ -317,3 +317,20 @@ The runtime is not to blame either: the same pack gives 0.333 on Water and 0.334
 FP32 against itself in BF16 gives 0.025 (LFM3: 0.0004), which bounds what a BF16 runtime can reach here.
 
 Data: `benchmarks/results/qwen4_35b_a3b_loss_by_part.json`.
+
+## 94. Removing the drift of Qwen4-35B-A3B at 2-bit experts
+
+Idea: experts at 2 bits move the state away from the original's. Store one vector per layer that takes the mean drift
+out, or aim the last matrix of each block at the original's state given packed inputs (`Codec/ClosedLoop`).
+
+Measured (6,138 WikiText-2 tokens, everything learned on model-written text): our experts alone give KL 0.281, with one
+vector per layer 0.356, with the closed loop in the attention 0.338, in the attention and the shared expert 0.387. The
+whole pack goes from 0.296 to 0.406 with the closed loop in both.
+
+Cause: the energy of the drift is the wrong target. The vectors took away at most 3% of it on WikiText and moved the KL
+by 0.075. In Unsloth's `UD-IQ1_S` the constant part of the rounding error of one matrix per layer lowers the KL of our
+experts from 0.281 to 0.247, and noise with the same row norms raises it. The closed loop also overfits: at layer 25 the
+state error is 0.07 on the learning text and 0.19 to 0.22 on WikiText.
+
+Data: `benchmarks/results/qwen4_35b_a3b_drift_corrections_6x2048.json`,
+`benchmarks/results/qwen4_35b_a3b_constant_push_6x2048.json`.

@@ -1,0 +1,87 @@
+{
+ "model": "Qwen4-35B-A3B",
+ "text": "6 pieces of 2048 tokens spread evenly over WikiText-2 test, the second half of each",
+ "method": "Our 2-bit experts in the original, or the whole m2.0d4.0. 'corrected': after every layer one stored vector removes the mean drift of the state, learned on 8 pieces of model-written text. 'closed loop': the last matrix of the attention, or also of the shared expert, moved by least squares (ridge 0.01) towards the original's state on 32 pieces of model-written text, not encoded again.",
+ "one_vector_per_layer": {
+  "experts": {
+   "kl": 0.2808,
+   "median": 0.1112,
+   "top1": 79.77,
+   "pieces": [
+    0.29,
+    0.269,
+    0.333,
+    0.274,
+    0.256,
+    0.264
+   ]
+  },
+  "experts, corrected": {
+   "kl": 0.3558,
+   "median": 0.1383,
+   "top1": 77.34,
+   "pieces": [
+    0.363,
+    0.369,
+    0.398,
+    0.358,
+    0.329,
+    0.317
+   ]
+  },
+  "pack 2.0": {
+   "kl": 0.2957,
+   "median": 0.1236,
+   "top1": 78.27,
+   "pieces": [
+    0.306,
+    0.283,
+    0.343,
+    0.297,
+    0.27,
+    0.276
+   ]
+  }
+ },
+ "closed_loop": {
+  "experts, closed loop in the attention": {
+   "kl": 0.3378,
+   "median": 0.142,
+   "top1": 77.63,
+   "pieces": [
+    0.333,
+    0.358,
+    0.384,
+    0.33,
+    0.307,
+    0.316
+   ]
+  },
+  "experts, closed loop in both": {
+   "kl": 0.3873,
+   "median": 0.1659,
+   "top1": 76.59,
+   "pieces": [
+    0.381,
+    0.417,
+    0.427,
+    0.404,
+    0.354,
+    0.341
+   ]
+  },
+  "pack 2.0, closed loop in both": {
+   "kl": 0.4057,
+   "median": 0.1781,
+   "top1": 75.82,
+   "pieces": [
+    0.386,
+    0.43,
+    0.461,
+    0.429,
+    0.372,
+    0.356
+   ]
+  }
+ }
+}
