@@ -19,6 +19,7 @@ import uuid
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from water.paths import cache_dir
 from water_server.store import WaterStore
 from water_server.types import EngineLease, EvalRun, JobRecord, QuantJobConfig
 
@@ -71,7 +72,7 @@ def _serve_command(
             "--copy-match",
             "8",
             "--cache-dir",
-            str(Path.home() / ".cache" / "ohrats-water" / "metal-states"),
+            str(cache_dir() / "states"),
             "--cache-gib",
             "8",
         ]

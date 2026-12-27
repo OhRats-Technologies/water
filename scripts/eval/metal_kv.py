@@ -55,7 +55,9 @@ def main() -> None:
     ap.add_argument("--ids", required=True, help="npy file of token ids of real text")
     ap.add_argument("--at", type=int, nargs="+", required=True, help="context lengths, multiples of the check batch")
     ap.add_argument("--rows", type=int, required=True, help="tokens compared after each length, a multiple of the check batch")
-    ap.add_argument("--tuning-cache", default=os.path.expanduser("~/.cache/ohrats-water/metal-dev/muse_tuning.json"))
+    from water.paths import cache_dir
+
+    ap.add_argument("--tuning-cache", default=str(cache_dir() / "tuning" / "muse_tuning.json"))
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     if any(n % CHECK_TOKENS for n in [args.rows, *args.at]):

@@ -5,7 +5,7 @@
 or, with every option,
 
   python -m water.metal.server --pack-dir PACK --drafter DRAFT --context 262144 --port 8017 \\
-      --cache-dir ~/.cache/ohrats-water/metal-states --cache-gib 8 --copy-match 8 --keep-loaded 600 --reasoning-effort low
+      --cache-dir ~/Library/Caches/water/states --cache-gib 8 --copy-match 8 --keep-loaded 600 --reasoning-effort low
 """
 import argparse
 import json
@@ -26,6 +26,7 @@ from water.metal.muse_session import MuseSession
 from water.metal.muse_state import StateStore
 from water.metal.session import Sampling
 from water.models.muse_chat import MuseChat
+from water.paths import cache_dir
 
 CHECK_TOKENS, PROMPT_TOKENS, RING_ROWS = 16, 128, 4096
 POLL_SECONDS = 1.0  # how often a request without streaming looks whether its client is still there
@@ -38,7 +39,7 @@ def add_model_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--drafter", help="DFlash-2 pack; without it every round adds one token")
     ap.add_argument("--context", type=int, required=True)
     ap.add_argument("--exact-cache", action="store_true", help="keep the full-attention cache in half precision instead of K4V2")
-    ap.add_argument("--tuning-cache", default=os.path.expanduser("~/.cache/ohrats-water/metal-dev/muse_tuning.json"))
+    ap.add_argument("--tuning-cache", default=str(cache_dir() / "tuning" / "muse_tuning.json"))
     ap.add_argument("--copy-match", type=int, default=0, help="repeated tokens after which the text so far is copied as a guess; 0: never")
     ap.add_argument("--cache-dir", help="folder for saved conversations")
     ap.add_argument("--cache-gib", type=float, help="its size limit")

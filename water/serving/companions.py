@@ -26,7 +26,9 @@ COMPANIONS = {
     "muse-glimmer-1.5-30b": Companions("meta-models/Muse-Glimmer-1.5-30B", "model.vision_", "meta-models/Muse-Glimmer-1.5-30B-assistant"),
     "qwen4-35b-a3b": Companions("Qwen/Qwen4-35B-A3B", "model.visual.", "incoai/Qwen4-35B-A3B-DFlash2", ".ngram_embedding."),
 }
-STORE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "ohrats-water" / "companions"
+from water.paths import cache_dir
+
+STORE = cache_dir() / "companions"
 
 
 def companions_of(name: str) -> Optional[Companions]:

@@ -24,12 +24,9 @@ PREFILL_MOE_EFFICIENCY = 0.38
 
 
 def bench_cache_path() -> Path:
-    water_home = os.environ.get("WATER_HOME", "").strip()
-    if water_home:
-        base = Path(os.path.expanduser(water_home)).resolve() / "cache"
-    else:
-        base = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "ohrats-water"
-    return base / "hw_bench.json"
+    from water.paths import cache_dir
+
+    return cache_dir() / "hw_bench.json"
 
 
 def load_hw_bench(gpu_name: Optional[str] = None) -> Optional[Dict[str, Any]]:

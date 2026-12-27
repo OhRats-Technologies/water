@@ -12,10 +12,11 @@ from ctypes import POINTER, byref, c_char_p, c_double, c_int, c_uint32, c_uint64
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple
 
+from water.paths import cache_dir
 from water.targets.base import Backend, Buffer, Graph, Launch, MemoryInfo
 
 _HOST_SOURCE = Path(__file__).resolve().parents[2] / "kernels" / "metal_host.mm"
-_CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "ohrats-water" / "kernels"
+_CACHE_DIR = cache_dir() / "kernels"
 
 _SIGNATURES = {
     "wm_error": (c_char_p, []),

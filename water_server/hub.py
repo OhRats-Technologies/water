@@ -235,9 +235,9 @@ def get_hub_repo_detail(
     return detail
 
 
-_AVATAR_CACHE_DIR = Path(
-    os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")
-) / "ohrats-water" / "avatars"
+from water.paths import cache_dir
+
+_AVATAR_CACHE_DIR = cache_dir() / "avatars"
 _AVATAR_TTL_S = 7 * 86400.0
 _AVATAR_NEG_TTL_S = 600.0
 _AVATAR_MEM: Dict[str, Tuple[float, bytes, str]] = {}

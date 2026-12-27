@@ -201,8 +201,9 @@ def tune_prefill(be: MetalBackend, rate: float, n: int, k: int, tokens: int) -> 
 
 
 def tuning_path(device: str) -> Path:
-    base = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "ohrats-water"
-    return base / f"metal_tuning_{device.lower().replace(' ', '_')}.json"
+    from water.paths import cache_dir
+
+    return cache_dir() / "tuning" / f"metal_tuning_{device.lower().replace(' ', '_')}.json"
 
 
 def save_tuning(path: Path, tuning: MetalTuning, trials: dict) -> None:

@@ -126,8 +126,10 @@ def _load_cached_fisher(model_dir: str) -> Optional[dict[str, float]]:
         Path(model_dir) / "sensitivities.json",
         Path(model_dir) / "fisher_sensitivities.json",
     ]
+    from water.paths import cache_dir
+
     key = hashlib.sha1(os.path.abspath(model_dir).encode("utf-8")).hexdigest()[:16]
-    cache_root = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "ohrats-water" / "fisher"
+    cache_root = cache_dir() / "fisher"
     cands.append(cache_root / f"{key}.json")
     for p in cands:
         if p.is_file():

@@ -19,11 +19,10 @@ except ImportError:
     nvrtc = None  # type: ignore[assignment]
 
 from water.codecs.emit import CODEC_SPECS
+from water.paths import cache_dir
 from water.targets.cuda_synth import synthesize_rate_cuda
 
-_KERNEL_CACHE_DIR = Path(
-    os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")
-) / "ohrats-water" / "kernels"
+_KERNEL_CACHE_DIR = cache_dir() / "kernels"
 
 _MOD_CACHE: Dict[str, object] = {}
 _FN_CACHE: Dict[Tuple[str, str], object] = {}
