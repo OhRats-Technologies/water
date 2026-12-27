@@ -164,14 +164,14 @@ STYLE = """
 
         .masthead { display: grid; gap: 0.65rem; padding-bottom: 0.25rem; }
         .masthead h1 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); letter-spacing: -0.04em; line-height: 1; }
-        .masthead p { max-width: 62ch; margin-top: 0.65rem; color: var(--or-text-muted); }
+        .masthead p { max-width: var(--or-measure); margin-top: 0.65rem; color: var(--or-text-muted); }
         .jump-strip { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-family: var(--or-font-mono); font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--or-text-muted); }
         .jump-strip a:hover, .inline-link:hover { color: var(--or-accent); border-color: var(--or-accent); }
         .inline-link { border-bottom: 1px solid var(--or-border); font-family: var(--or-font-mono); font-size: 0.78rem; justify-self: start; }
         .cmds { display: grid; gap: 0.65rem; }
         .text-block { display: grid; gap: 0.85rem; }
         .text-block h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); letter-spacing: -0.03em; }
-        .text-block p { max-width: 52ch; color: var(--or-text-muted); }
+        .text-block p { max-width: var(--or-measure); color: var(--or-text-muted); }
 
         .chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
         .svg-grid { stroke: var(--or-grid); stroke-width: 1; stroke-dasharray: 2 3; }
