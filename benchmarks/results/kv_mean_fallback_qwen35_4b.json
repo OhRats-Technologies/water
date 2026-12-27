@@ -53,5 +53,49 @@
     "3": 1.48,
     "19": 1.64,
     "31": 1.51
-  }
+  },
+  "full_k4v2_bitplane_e2e": [
+    {
+      "config": "Full K4V2 (0% skip baseline)",
+      "k2_skip_pct": 0.0,
+      "v_skip_pct": 0.0,
+      "kl": 0.00213,
+      "top1_pct": 99.22
+    },
+    {
+      "config": "K4V2 + Mean-Only V Fallback (10% V)",
+      "k2_skip_pct": 0.0,
+      "v_skip_pct": 90.0,
+      "kl": 0.00244,
+      "top1_pct": 99.22
+    },
+    {
+      "config": "K4V2 + Mean-Only V Fallback (5% V)",
+      "k2_skip_pct": 0.0,
+      "v_skip_pct": 95.0,
+      "kl": 0.00308,
+      "top1_pct": 97.66
+    },
+    {
+      "config": "Progressive K (margin=4) + Mean-Only V (10% V)",
+      "k2_skip_pct": 91.4,
+      "v_skip_pct": 90.0,
+      "kl": 0.00221,
+      "top1_pct": 99.22
+    },
+    {
+      "config": "Progressive K (margin=4) + Mean-Only V (5% V)",
+      "k2_skip_pct": 91.4,
+      "v_skip_pct": 95.0,
+      "kl": 0.00294,
+      "top1_pct": 100.0
+    },
+    {
+      "config": "Progressive K (margin=3) + Mean-Only V (5% V)",
+      "k2_skip_pct": 96.4,
+      "v_skip_pct": 95.0,
+      "kl": 0.00291,
+      "top1_pct": 98.44
+    }
+  ]
 }
