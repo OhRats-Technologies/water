@@ -80,12 +80,9 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
     elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 10}" text-anchor="middle" class="svg-axis-label">TEXT WEIGHTS (GB), SMALLER IS LEFT</text>')
     elems.append(f'<text x="16" y="{mt + ph / 2:.1f}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 {mt + ph / 2:.1f})">KL VS BF16 (NATS), LOWER IS BETTER</text>')
 
-    # Unsloth GGUF polyline + markers
-    uns_pts = []
-    for name, d in sorted(baselines["gguf_matched"].items(), key=lambda kv: kv[1]["text_size_gb"]):
-        if name == "UD-Q4_K_XL":
-            continue
-        uns_pts.append((name, d["text_size_gb"], d["kl_mean"], d["top1_percent"]))
+    # Unsloth GGUF frontier (UD-Q4_K_XL omitted as dominated by UD-IQ4_XS at the same size; NVFP4 plotted separately)
+    uns_keys = ("UD-IQ2_XXS", "UD-Q2_K_XL", "UD-Q3_K_XL", "UD-IQ4_XS")
+    uns_pts = [(name, baselines["gguf_matched"][name]["text_size_gb"], baselines["gguf_matched"][name]["kl_mean"], baselines["gguf_matched"][name]["top1_percent"]) for name in uns_keys]
     path_u = " ".join(f'{"M" if i == 0 else "L"}{px(g):.1f},{py(k):.1f}' for i, (_, g, k, _) in enumerate(uns_pts))
     elems.append(f'<path d="{path_u}" fill="none" class="svg-line-muted"/>')
 
@@ -93,19 +90,25 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
         "UD-IQ2_XXS": (8, -10, "start"),
         "UD-Q2_K_XL": (8, -10, "start"),
         "UD-Q3_K_XL": (0, -12, "middle"),
-        "UD-IQ4_XS": (-8, 18, "end"),
-        "UD-Q4_K_XL": (0, -12, "middle"),
-        "NVFP4": (0, -12, "middle"),
+        "UD-IQ4_XS": (0, 18, "middle"),
     }
-    for name, d in baselines["gguf_matched"].items():
-        g, k, t1 = d["text_size_gb"], d["kl_mean"], d["top1_percent"]
+    for name, g, k, t1 in uns_pts:
         x, y = px(g), py(k)
-        dx, dy, anchor = uns_offsets.get(name, (8, -8, "start"))
+        dx, dy, anchor = uns_offsets[name]
         elems.append(
             f'<g><title>Unsloth {escape(name)}: {g:.2f} GB, KL {k:.4f}, Top-1 {t1:.1f}%</title>'
             f'<rect x="{x - 4:.1f}" y="{y - 4:.1f}" width="8" height="8" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/>'
             f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt-muted">{escape(name)}</text></g>'
         )
+
+    # Official NVFP4 (separate from Unsloth)
+    nv = baselines["gguf_matched"]["NVFP4"]
+    nvx, nvy = px(nv["text_size_gb"]), py(nv["kl_mean"])
+    elems.append(
+        f'<g><title>Official NVFP4: {nv["text_size_gb"]:.2f} GB, KL {nv["kl_mean"]:.4f}, Top-1 {nv["top1_percent"]:.1f}%</title>'
+        f'<polygon points="{nvx:.1f},{nvy - 5.5:.1f} {nvx + 5.5:.1f},{nvy:.1f} {nvx:.1f},{nvy + 5.5:.1f} {nvx - 5.5:.1f},{nvy:.1f}" fill="var(--or-bg)" stroke="var(--or-text)" stroke-width="1.4"/>'
+        f'<text x="{nvx:.1f}" y="{nvy - 12:.1f}" text-anchor="middle" class="svg-pt">NVFP4 (official)</text></g>'
+    )
 
     # Water feedback curve (3.0b published, 3.6b/4.0b/4.5b eval)
     w_order = ["3.0b", "3.6b", "4.0b", "4.5b"]

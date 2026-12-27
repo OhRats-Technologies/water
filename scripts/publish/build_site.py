@@ -282,7 +282,7 @@ def main() -> None:
 
             {plate("pareto", "Muse Glimmer 30B Pareto Frontier", "KL vs Text GB, 2,046 tokens",
                    pareto_svg(muse_fb, muse_base, compact=False),
-                   "Solid dot is published 3.0b; hollow dots (3.6b, 4.0b, 4.5b) are measured feedback packs. Sizes exclude vision weights. Lower KL is better.")}
+                   "Text weights only, 2,046 held-out WikiText-2 tokens. 3.0b is published; 3.6b, 4.0b, and 4.5b are measured locally.")}
 
             <div class="plate-grid-asym">
                 {plate("speed", "Decode Speed (RTX 3090)", "Selected published models",
