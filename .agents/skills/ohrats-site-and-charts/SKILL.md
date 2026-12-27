@@ -12,7 +12,7 @@ Read the real source templates before editing any public OhRats page:
 - `/Users/fern/Projects/OhRats-Technologies/site/templates/blog_post.html`
 - `/Users/fern/Projects/OhRats-Technologies/WakeBar/site/index.html`
 
-Never invent custom nav/header CSS classes when `ohrats.css` already provides `.site-nav`, `.desktop-menu`, `.menu-item`, `.menu-number`, `.menu-label`, `.cta-buttons`, `.github-link`, `.hf-link`, and `.or-button`.
+Never invent custom nav/header CSS classes when `ohrats.css` already provides `.site-nav`, `.desktop-menu`, `.menu-item`, `.menu-number`, `.menu-label`, `.cta-buttons`, `.github-link`, `.hf-link`, and `.or-button`. Never invent custom tooltip/info boxes either: reuse Water UI's chamfered `.info-wrap` / `.info-btn` / `.info-tip[popover]` / `.info-tip-body` / `.tip-title` from `web/styles/water.css` and `web/src/components/ui.ts`.
 
 ## Layout rules
 

@@ -163,12 +163,52 @@ BENCH_STYLE = COMMON_STYLE + """
 
         .plate { border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
         .plate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem 0; font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.02em; color: var(--or-text-muted); }
-        .plate-title-row { display: inline-flex; align-items: center; gap: 0.45rem; position: relative; }
-        .info-tip { position: relative; display: inline-block; }
-        .info-tip summary { list-style: none; cursor: pointer; display: inline-grid; place-items: center; width: 1rem; height: 1rem; border: 1px solid var(--or-border); border-radius: 999px; font-family: var(--or-font-mono); font-size: 0.64rem; line-height: 1; color: var(--or-text-muted); user-select: none; transition: color 0.15s ease, border-color 0.15s ease; }
-        .info-tip summary::-webkit-details-marker { display: none; }
-        .info-tip summary:hover, .info-tip[open] summary { color: var(--or-text); border-color: var(--or-text-muted); }
-        .info-pop { position: absolute; left: 0; top: calc(100% + 0.5rem); z-index: 20; width: max-content; max-width: 280px; padding: 0.65rem 0.8rem; border: 1px solid var(--or-border); background: var(--or-surface, var(--or-bg)); color: var(--or-text-muted); font-family: var(--or-font-mono); font-size: 0.72rem; line-height: 1.45; letter-spacing: 0; text-transform: none; }
+        .plate-title-row { display: inline-flex; align-items: center; gap: 0.45rem; }
+        /* Reused verbatim from web/styles/water.css */
+        .info-wrap { display: inline-flex; align-items: center; vertical-align: middle; line-height: 0; }
+        .info-btn {
+            --info-clip: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+            position: relative; width: 15px; height: 15px; padding: 0; border: 0;
+            background: color-mix(in srgb, var(--or-border) 70%, transparent);
+            color: light-dark(#7d5d43, #b28d6b);
+            clip-path: var(--info-clip); display: inline-grid; place-items: center;
+            cursor: pointer; flex-shrink: 0; transition: background-color 0.14s ease, color 0.14s ease;
+        }
+        .info-btn::before {
+            content: ""; position: absolute; inset: 1px; z-index: -1;
+            background: var(--or-bg); clip-path: var(--info-clip); transition: background-color 0.14s ease;
+        }
+        .info-btn:hover, .info-btn:focus-visible { outline: none; background: var(--or-accent); color: var(--or-accent); }
+        .info-btn:hover::before, .info-btn:focus-visible::before { background: var(--or-surface, var(--or-bg)); }
+        .info-tip[popover] {
+            --tip-clip: polygon(0 0, calc(100% - 48px) 0, calc(100% - 42px) 6px, calc(100% - 14px) 6px, 100% 20px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+            position: fixed; inset: auto; top: calc(anchor(bottom) + 6px); left: anchor(left);
+            position-try-fallbacks: flip-block, flip-inline;
+            width: min(308px, calc(100vw - 24px)); padding: 0; margin: 0; border: 0;
+            background: var(--or-border); color: var(--or-text);
+            clip-path: var(--tip-clip); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+            opacity: 0; transform: translateY(-4px);
+            transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), overlay 0.16s allow-discrete, display 0.16s allow-discrete;
+        }
+        .info-tip[popover]::before {
+            content: ""; position: absolute; inset: 1px; z-index: -1;
+            background:
+                linear-gradient(color-mix(in srgb, var(--or-border) 55%, transparent), color-mix(in srgb, var(--or-border) 55%, transparent)) 5px 0 / 1px 100% no-repeat,
+                light-dark(#f8f6f0, #272729);
+            clip-path: var(--tip-clip);
+        }
+        .info-tip[popover]:popover-open { opacity: 1; transform: translateY(0); }
+        @starting-style { .info-tip[popover]:popover-open { opacity: 0; transform: translateY(-4px); } }
+        @supports not (position-anchor: --a) { .info-tip[popover] { inset: 0; margin: auto; } }
+        .info-tip-body {
+            display: flex; flex-direction: column; gap: 6px; padding: 13px 16px 12px 15px;
+            font-family: var(--or-font-sans, inherit); font-size: 12px; font-weight: 400;
+            line-height: 1.48; letter-spacing: 0; text-transform: none; white-space: normal; color: var(--or-text);
+        }
+        .tip-title {
+            display: block; font-family: var(--or-font-mono); font-size: 10.5px; font-weight: 700;
+            letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text);
+        }
         .plate-body { padding: 0.85rem 1rem 0.5rem; min-width: 0; }
         .plate-foot { padding: 0.35rem 1.25rem 1rem; font-family: var(--or-font-mono); font-size: 0.74rem; line-height: 1.5; color: var(--or-text-muted); }
 
@@ -303,9 +343,14 @@ def main() -> None:
         f'<article class="plate" id="pareto">'
         f'<header class="plate-head">'
         f'<span class="plate-title-row"><span>KL vs Size</span>'
-        f'<details class="info-tip"><summary aria-label="KL vs Size notes">i</summary>'
-        f'<div class="info-pop">Held-out WikiText-2 KL against BF16 (4,088 tokens up to 9B; 2,046 above). Muse compares text weights only.</div>'
-        f'</details></span>'
+        f'<span class="info-wrap"><button class="info-btn" type="button" style="anchor-name:--info-kl;" popovertarget="tip-kl" aria-label="KL vs Size info">'
+        f'<svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">'
+        f'<rect x="4.85" y="1.75" width="1.3" height="1.3" fill="currentColor"></rect>'
+        f'<rect x="4.85" y="4.5" width="1.3" height="4.75" fill="currentColor"></rect></svg></button>'
+        f'<span id="tip-kl" popover="auto" class="info-tip" style="position-anchor:--info-kl;">'
+        f'<span class="info-tip-body"><span class="tip-title">KL vs Size</span>'
+        f'<span>Held-out WikiText-2 KL against BF16 (4,088 tokens up to 9B; 2,046 above). Muse compares text weights only.</span>'
+        f'</span></span></span></span>'
         f'<span>WikiText-2 held-out</span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
         f'{"".join(tab_panels)}'
