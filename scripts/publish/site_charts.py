@@ -203,11 +203,9 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
         d = feedback["packs"][key]
         g, k, se, t1 = d["gb"], d["kl"], d["kl_standard_error"], d["top1"]
         x, y = px(g), py(k)
-        ye0, ye1 = py(max(y0, k - se)), py(min(y1, k + se))
         dx, dy, anchor = w_offsets[key]
         elems.append(
             f'<g><title>Water {key}: {g:.2f} GB, KL {k:.4f} +/- {se:.4f}, Top-1 {t1:.1f}%</title>'
-            f'<line x1="{x:.1f}" y1="{ye0:.1f}" x2="{x:.1f}" y2="{ye1:.1f}" stroke="var(--or-accent)" stroke-width="{ERROR_W}" stroke-opacity="{ERROR_OPACITY}"/>'
             f'{_circle(x, y, "var(--or-accent)")}'
             f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{key}</text></g>'
         )
@@ -289,7 +287,7 @@ def metal_svg(mac_rows: List[dict]) -> str:
                 f'<g><title>{label} at {r["label"]}: median {r[series_key]:.1f} tok/s (range {lo:.1f} to {hi:.1f})</title>'
                 f'<line x1="{x:.1f}" y1="{py(lo):.1f}" x2="{x:.1f}" y2="{py(hi):.1f}" stroke="{color}" stroke-width="{ERROR_W}" stroke-opacity="{ERROR_OPACITY}"/>'
                 f'{_circle(x, y, color)}'
-                f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" class="svg-tick">{r[series_key]:.1f}</text></g>'
+                f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{r[series_key]:.1f}</text></g>'
             )
 
     elems.append(_legend(w - mr - 8, mt + 14, [

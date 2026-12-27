@@ -342,7 +342,7 @@ def main() -> None:
         f'<article class="plate" id="pareto">'
         f'<header class="plate-head">'
         f'<span class="plate-title-row"><span>KL vs Size</span>'
-        f'{info_tip("kl", "KL vs Size", ["Held-out WikiText-2 KL against BF16 (4,088 tokens up to 9B; 2,046 above).", "Muse compares text weights only. Vertical bars show 1 standard error."])}</span>'
+        f'{info_tip("kl", "KL vs Size", ["Held-out WikiText-2 KL against BF16."])}</span>'
         f'<span>WikiText-2 held-out</span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
         f'{"".join(tab_panels)}'
@@ -364,7 +364,7 @@ def main() -> None:
 
             {plate("metal", "Apple M5 Context Scaling", "Muse 30B 3.0b, 16 GB",
                    metal_svg(mac),
-                   ["Line chart: decode speed after prompt loads.", "Rows below: time to first token (empty cache vs cached prefix).", "short*: 1,287 tokens (edit), 231 (write).", "261k first run swapped 1.4 GB to SSD (75 min)."])}
+                   ["Decode speed after prompt loads.", "Rows show time to first token (empty vs cached prefix).", "short*: 1,287 tokens (edit), 231 (write).", "261k first run swapped 1.4 GB to SSD."])}
 
             <details class="raw-drawer" id="raw">
                 <summary><span>Raw Table</span><span>10 families / {len(rows)} packs</span></summary>
