@@ -63,7 +63,23 @@ def score(folder: str, ids: torch.Tensor, want: torch.Tensor, tables: Optional[s
         found = iter(reference(folder, ids, tables))
     else:
         runner = GenericWaterRunner(folder, max_seq_len=LENGTH, text_only=True, source_dir=tables)
-        found = (F.log_softmax(runner.forward_logits(piece[None].to(DEV))[0, FIRST : LENGTH - 1].float(), -1) for piece in ids)
+        dec = runner._ready()
+
+        def piece_logp(piece: torch.Tensor) -> torch.Tensor:
+            dec.reset()
+            lay, ids_d = dec.layout, piece.to(DEV)
+            parts, pos = [], 0
+            for _, h, _ in dec.chunks(lambda a, b: lay.embed(ids_d[None, a:b]), ids_d.tolist(), 0):
+                n = h.shape[1]
+                lo, hi = max(0, FIRST - pos), min(n, LENGTH - 1 - pos)
+                for s in range(lo, hi, 256):
+                    logits = lay.lm_head(h[:, s : min(hi, s + 256)])[0].float()
+                    parts.append(F.log_softmax(logits, -1).cpu())
+                pos += n
+            dec.reset()
+            return torch.cat(parts, dim=0)
+
+        found = (piece_logp(piece) for piece in ids)
     kl, same = [], []
     for got, ref in zip(found, want):
         got = got.cpu()
