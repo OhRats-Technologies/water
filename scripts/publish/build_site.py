@@ -293,7 +293,7 @@ def main() -> None:
             <div class="ohrats-grid"></div>
             <div class="or-hero-inner">
                 <div class="or-hero-copy">
-                    <h1>Big models. <span class="muted">Your machine.</span></h1>
+                    <h1>Big models <span class="muted">on tiny machines.</span></h1>
                     <p class="or-hero-lede">Water compresses language models to fit your memory and runs them fast locally.</p>
                     <div class="install-row">
                         <a class="or-button download-button" href="/benchmarks/">Explore benchmarks</a>
@@ -307,7 +307,7 @@ def main() -> None:
             </div>
         </section>
     </main>"""
-    page("", "Water | Big models on your machine",
+    page("", "Water | Big models on tiny machines",
          "Compress language models to fit your memory and run them fast locally.", home, HOME_STYLE)
 
     tab_order = [
