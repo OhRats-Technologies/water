@@ -129,13 +129,10 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
         x, y = px(g), py(k)
         ye0, ye1 = py(max(y0, k - se)), py(min(y1, k + se))
         dx, dy, anchor = w_offsets[key]
-        is_pub = key == "3.0b"
-        fill = "var(--or-accent)" if is_pub else "var(--or-bg)"
-        r = 5.5 if is_pub else 4.5
         elems.append(
             f'<g><title>Water {key}: {g:.2f} GB, KL {k:.4f} +/- {se:.4f}, Top-1 {t1:.1f}%</title>'
             f'<line x1="{x:.1f}" y1="{ye0:.1f}" x2="{x:.1f}" y2="{ye1:.1f}" stroke="var(--or-accent)" stroke-width="1.2" stroke-opacity="0.7"/>'
-            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}" stroke="var(--or-accent)" stroke-width="2"/>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="var(--or-accent)" stroke="var(--or-bg)" stroke-width="1.5"/>'
             f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{key}</text></g>'
         )
 
