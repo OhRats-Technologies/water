@@ -467,9 +467,15 @@ def pack_tensor_trellis2d(
         if col_scale_cpu is not None:
             inv = 1.0 / col_scale_cpu.to(dev, torch.float32)
             seen = seen * inv[:, None] * inv[None, :]
-        for _ in range(2):  # both sides, by symmetry
-            seen = rht_fwd(seen.index_select(1, perm_k), b_k, seed_offset).T.contiguous()
+        for _ in range(2):  # both sides, by symmetry (chunked to keep peak VRAM small on 16 GB GPUs)
+            out_seen = torch.empty_like(seen)
+            for r0 in range(0, seen.shape[0], 2048):
+                r1 = min(seen.shape[0], r0 + 2048)
+                out_seen[r0:r1] = rht_fwd(seen[r0:r1].index_select(1, perm_k), b_k, seed_offset)
+            seen = out_seen.T.contiguous()
+            del out_seen
         gain, scalar_step = _encode_with_feedback(X_mat, seen, ridge, rate, cb_f32, packed_cpu, (r_idx, c_idx), _pack_branches_to_u32)
+        del seen
         row_eff_scale_cpu = row_eff_scale_cpu * gain.cpu()
         n_m32 = 0  # all blocks are stored
     m32_chunk = 16

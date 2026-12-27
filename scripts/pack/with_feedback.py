@@ -229,7 +229,14 @@ def main() -> None:
         for h in handles:
             h.remove()
         t1 = time.time()
-        shard(f"layer-{i:03d}.safetensors", {n: (m.weight.data, moments[n]) for n, m in linears.items()})
+        # Keep peak VRAM low on 16 GB GPUs: move layer + moments to CPU while encoding one matrix at a time.
+        layer.to("cpu")
+        moments_cpu = {n: m.cpu() for n, m in moments.items()}
+        del moments
+        torch.cuda.empty_cache()
+        shard(f"layer-{i:03d}.safetensors", {n: (m.weight.data, moments_cpu[n]) for n, m in linears.items()})
+        del moments_cpu
+        torch.cuda.empty_cache()
         for path, seen in inputs.items():
             for part, moment in seen.moments().items():
                 name = names[f"{path}.{part}"]
