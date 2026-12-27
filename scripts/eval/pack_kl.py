@@ -72,9 +72,12 @@ def score(folder: str, ids: torch.Tensor, want: torch.Tensor, tables: Optional[s
             for _, h, _ in dec.chunks(lambda a, b: lay.embed(ids_d[None, a:b]), ids_d.tolist(), 0):
                 n = h.shape[1]
                 lo, hi = max(0, FIRST - pos), min(n, LENGTH - 1 - pos)
-                for s in range(lo, hi, 256):
-                    logits = lay.lm_head(h[:, s : min(hi, s + 256)])[0].float()
+                if hi > lo:
+                    torch.cuda.empty_cache()
+                for s in range(lo, hi, 64):
+                    logits = lay.lm_head(h[:, s : min(hi, s + 64)])[0].float()
                     parts.append(F.log_softmax(logits, -1).cpu())
+                    del logits
                 pos += n
             dec.reset()
             return torch.cat(parts, dim=0)
