@@ -48,6 +48,10 @@ Keep the codebase decoupled, composable, and fast:
    - Exact packed size matches `solve_water_allocation` within `< 0.01 GiB`.
    - Any Everett-protected `16.0b` tensors are preserved verbatim in `manifest["passthrough"]`.
 
+Packs to publish are then encoded again with error feedback, which lowers the KL at the same size:
+`scripts/pack/write_text.py`, `scripts/pack/rates_for_size.py` for a size in bytes, `scripts/pack/with_feedback.py`. See
+[compression-evidence](../compression-evidence/SKILL.md), "Text for error feedback".
+
 ## Stage 4: Loader Parity & First-Party Fused Runtime
 
 1. **Bit-exact loader check:** Load a restored-BF16 / `16.0b` checkpoint through `water/runtime/model_loader.py::load_water_model` and confirm `max_abs_diff == 0.0` and `100.0%` Top-1 against native HF BF16. Fix any uninitialized `meta` buffers (such as prefixed RoPE `inv_freq`) via `_reinit_module_meta_buffers`.

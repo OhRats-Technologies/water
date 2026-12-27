@@ -6,6 +6,14 @@
  "original_perplexity": 7.4833,
  "packing": "scripts/pack/with_feedback.py, ridge 0.01, 184320 tokens sampled from Qwen3.5 0.8B, word table at 4 bits",
  "packs": {
+  "3.0b": {
+   "gb": 10.638,
+   "kl": 0.07861,
+   "kl_standard_error": 0.00455,
+   "kl_p99": 0.9818,
+   "top1": 89.1,
+   "packing": "text written by Qwen3.5 4B in chat mode (scripts/pack/write_text.py), 636 texts of 512 tokens"
+  },
   "3.6b": {
    "gb": 12.424,
    "kl": 0.04952,
@@ -26,6 +34,22 @@
    "kl_standard_error": 0.00171,
    "kl_p99": 0.35,
    "top1": 94.13
+  }
+ },
+ "replaced": {
+  "3.0b before 2026-12-27": {
+   "gb": 12.66,
+   "kl": 0.09256,
+   "kl_standard_error": 0.00431,
+   "kl_p99": 0.9307,
+   "top1": 88.32
+  },
+  "the same with the word table at 4 bits": {
+   "gb": 10.643,
+   "kl": 0.09296,
+   "kl_standard_error": 0.00446,
+   "kl_p99": 0.9604,
+   "top1": 88.51
   }
  }
 }

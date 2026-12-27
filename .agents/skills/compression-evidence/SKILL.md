@@ -53,6 +53,20 @@ the difference, and a result that would stop the line of work.
   Check whether attention error covers all positions or just the final query.
   Never compare unmatched contexts as a causal intervention.
 
+## Text for error feedback
+
+`scripts/pack/with_feedback.py` learns what each matrix reads from text. No dataset is used: `scripts/pack/write_text.py`
+has a chat model write articles, code, dialogue, papers and logs in several languages.
+
+- Read samples before packing. The first packs used text of a 0.8B model started from random tokens, which was mostly nonsense.
+- For an expert model compare which experts the text uses with those real prose, code and documentation use
+  (`qwen4_35b_a3b_mixed_rate_experts_12x2048.json`). Even good text predicts them poorly, so do not give single experts
+  more bits from it (dead end 95).
+- Score on more than one kind of text, and fix the texts and the number of pieces before looking at scores. Two articles were
+  too few to order two Qwen4 packs; twelve pieces of WikiText-2 were enough.
+- Subtract what the original scores against itself in another precision before reading small KL values. For Qwen4 that is
+  about 0.025.
+
 ## Known traps
 
 Lossy-code oracles: the bf16 reference drifts when the runner changes, so rerun

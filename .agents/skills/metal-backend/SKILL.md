@@ -72,6 +72,9 @@ mismatch is not proof of a tie: compare the gap between the two best logits with
   `gc.collect()`. Check `sysctl vm.swapusage` before trusting a time.
 - Do not raise `iogpu.wired_limit_mb`; it needs sudo, so suggest it to the user.
 
+- Muse with its drafter takes 10.7 of the 11.84 GiB a 16 GB Mac gives the GPU. Do not run it next to a browser page that
+  must stay open, such as a Colab session, and do not trust speeds measured next to other programs.
+
 ## Timing
 
 - A fanless Mac slows down after about 30 s of constant load, to 1.8 times the time per step at 70 s. Rest 20 s or more before

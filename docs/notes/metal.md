@@ -17,7 +17,7 @@ hf download meta-models/Muse-Glimmer-1.5-30B-assistant --local-dir $D/muse/draft
 
 ## State
 
-Updated 2026-12-25. On `main`. Skill: [metal-backend](../../.agents/skills/metal-backend/SKILL.md).
+Updated 2026-12-27. On `main`. Skill: [metal-backend](../../.agents/skills/metal-backend/SKILL.md).
 **Muse-Glimmer-1.5-30B `3.0b` runs on the M5 with DFlash-2 drafting, and MiniCPM5-2B with a chat command.**
 
 ## Current goal: Muse Glimmer for opencode
@@ -46,7 +46,7 @@ $PY -m water.metal.server --pack-dir $D/muse/3.0b --drafter $D/muse/draft_3.0b -
 
 - `--copy-match 8` was the setting of every speed below; other values were not compared. `--cache-dir` matters: opencode's first
   prompt has about 10,500 tokens, 87 s to read once. The prompt holds the date and the project folder. A repeat in the same project loads all of it.
-- The pack is `OhRats/Muse-Glimmer-1.5-30B-Water`, folder `3.0b` (11.79 GiB). The drafter source is
+- The pack is `OhRats/Muse-Glimmer-1.5-30B-Water`, folder `3.0b` (9.93 GiB since 2026-12-27). The drafter source is
   `meta-models/Muse-Glimmer-1.5-30B-assistant` (5.5 GB, 0.93 GiB once packed).
 - `GET /v1/models`, `GET /health`, `POST /v1/chat/completions`. It listens on 127.0.0.1 only and runs one request at a time.
 - For opencode, put this in the project's `opencode.json` and start it with `opencode -m water/muse-glimmer`. Titles are off
@@ -103,6 +103,12 @@ $PY -m water.metal.server --pack-dir $D/muse/3.0b --drafter $D/muse/draft_3.0b -
   tokens and reasoning of its own answers, so the next prompt matches the cache even if the client drops the reasoning.
 
 ## Muse: results
+
+The published `3.0b` was replaced on 2026-12-27 by a pack with error feedback and a 4-bit word table: 10.64 GB in place of
+12.66, KL 0.079 in place of 0.093 (`muse_glimmer_feedback_2x2048.json`). On the M5 it passes the parity check with an exact
+cache (KL 1.4e-6, relative L2 0.0012, 64 of 64, `muse_glimmer_3.0b_feedback_metal_parity_m5.json`) and all session checks of
+`test_metal_muse_session.py`. The GPU holds 10.69 GiB with the drafter and an 8k context. Its speed is not measured yet on a
+quiet Mac. **Everything below is the pack from before.**
 
 From JSON:
 
