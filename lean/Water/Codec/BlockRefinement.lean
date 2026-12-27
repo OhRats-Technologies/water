@@ -1,6 +1,7 @@
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Trace
 import Water.Codec.ErrorFeedback
+import Water.Allocation.EnergyDensity
 
 /-!
 # Block Refinement and Per-Survivor Pair Feedback
@@ -140,5 +141,42 @@ theorem per_survivor_block_feedback_exact {m b : ℕ}
         (z - y k) ⬝ᵥ (D k *ᵥ (z - y k)) := by
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [block_feedback_residual_eq M hdiag hupper x y k]
+
+/-- Exact Schur-weighted KKT rate shift: when `PS-B2` feedback scales each unit `u`'s
+    effective distortion energy by its Schur trace ratio `γ u > 0`, the optimal rate gap
+    between units `i` and `j` shifts by exactly `(1/2) * log₂(γ i / γ j)` relative to
+    the pre-feedback allocation. -/
+theorem schur_weighted_rate_gap {ι : Type*} [Fintype ι]
+    (N E γ c : ι → ℝ) (R_bar : ℝ) (i j : ι)
+    (hN : ∀ u, 0 < N u) (hE : ∀ u, 0 < E u) (hγ : ∀ u, 0 < γ u) (hc : ∀ u, 0 < c u) :
+    Water.Allocation.EnergyDensity.kktRate N (fun u => γ u * E u) c R_bar i -
+      Water.Allocation.EnergyDensity.kktRate N (fun u => γ u * E u) c R_bar j =
+      (Water.Allocation.EnergyDensity.kktRate N E c R_bar i -
+        Water.Allocation.EnergyDensity.kktRate N E c R_bar j) +
+        (1 / 2 : ℝ) * Real.logb 2 (γ i / γ j) := by
+  have hγE : ∀ u, 0 < γ u * E u := fun u => mul_pos (hγ u) (hE u)
+  rw [Water.Allocation.EnergyDensity.energy_per_param_rate_gap N (fun u => γ u * E u) c R_bar i j hN hγE hc,
+      Water.Allocation.EnergyDensity.energy_per_param_rate_gap N E c R_bar i j hN hE hc]
+  have hdens :
+      Water.Allocation.EnergyDensity.energyDensity N (fun u => γ u * E u) c i /
+        Water.Allocation.EnergyDensity.energyDensity N (fun u => γ u * E u) c j =
+      (Water.Allocation.EnergyDensity.energyDensity N E c i /
+        Water.Allocation.EnergyDensity.energyDensity N E c j) *
+        (γ i / γ j) := by
+    unfold Water.Allocation.EnergyDensity.energyDensity
+    have hNi := (hN i).ne'
+    have hNj := (hN j).ne'
+    have hEj := (hE j).ne'
+    have hγj := (hγ j).ne'
+    have hcj := (hc j).ne'
+    field_simp [hNi, hNj, hEj, hγj, hcj]
+  rw [hdens]
+  have hpos1 : 0 < Water.Allocation.EnergyDensity.energyDensity N E c i /
+      Water.Allocation.EnergyDensity.energyDensity N E c j := by
+    unfold Water.Allocation.EnergyDensity.energyDensity
+    exact div_pos (div_pos (mul_pos (hE i) (hc i)) (hN i)) (div_pos (mul_pos (hE j) (hc j)) (hN j))
+  have hpos2 : 0 < γ i / γ j := div_pos (hγ i) (hγ j)
+  rw [Real.logb_mul hpos1.ne' hpos2.ne']
+  ring
 
 end Water.Codec
