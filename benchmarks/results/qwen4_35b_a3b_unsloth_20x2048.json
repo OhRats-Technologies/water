@@ -2,14 +2,14 @@
  "model": "Qwen4-35B-A3B",
  "text": "20 pieces of 2048 tokens, the second half of each: 12 spread evenly over WikiText-2 test, 4 over the Python 3.12 standard library, 4 over Python's documentation topics. 1,023 predictions a piece. Chosen before any score was seen.",
  "method": "packed weights decoded and run in the original's transformers code in BF16. Sizes without the n-gram table. Unsloth tensors at 8 bits or more are left original. The standard error is over pieces.",
- "packing": "m2.0d4.0 and m3.0d4.0: scripts/pack/with_feedback.py, ridge 0.01, 624 texts of 512 tokens written by Qwen3.5 4B in chat mode, word table at 4 bits",
+ "packing": "m1.5d4.0, m2.0d4.0, m3.0d4.0: pair-level per-survivor error feedback (scripts/pack/with_feedback.py, ridge 0.01, 608 texts of 512 tokens written by Qwen3.5 4B in chat mode, word table at 4 bits)",
  "packs": {
   "m2.0d4.0": {
    "gb": 10.172,
    "WikiText-2": {
-    "kl": 0.2839,
-    "kl_standard_error": 0.0155,
-    "top1": 78.16,
+    "kl": 0.2691,
+    "kl_standard_error": 0.0135,
+    "top1": 79.07,
     "pieces": [
      0.254,
      0.301,
@@ -26,9 +26,9 @@
     ]
    },
    "code": {
-    "kl": 0.2412,
-    "kl_standard_error": 0.0575,
-    "top1": 90.37,
+    "kl": 0.2368,
+    "kl_standard_error": 0.0519,
+    "top1": 90.3,
     "pieces": [
      0.15,
      0.141,
@@ -37,9 +37,9 @@
     ]
    },
    "documentation": {
-    "kl": 0.3231,
-    "kl_standard_error": 0.0333,
-    "top1": 86.63,
+    "kl": 0.322,
+    "kl_standard_error": 0.0292,
+    "top1": 86.8,
     "pieces": [
      0.311,
      0.402,
@@ -139,8 +139,8 @@
   "m3.0d4.0": {
    "gb": 14.198,
    "WikiText-2": {
-    "kl": 0.1189,
-    "kl_standard_error": 0.0059,
+    "kl": 0.1153,
+    "kl_standard_error": 0.0049,
     "top1": 85.43,
     "pieces": [
      0.111,
@@ -158,9 +158,9 @@
     ]
    },
    "code": {
-    "kl": 0.1192,
-    "kl_standard_error": 0.0314,
-    "top1": 93.33,
+    "kl": 0.1147,
+    "kl_standard_error": 0.0284,
+    "top1": 93.4,
     "pieces": [
      0.062,
      0.07,
@@ -169,9 +169,9 @@
     ]
    },
    "documentation": {
-    "kl": 0.1569,
-    "kl_standard_error": 0.0198,
-    "top1": 90.69,
+    "kl": 0.1686,
+    "kl_standard_error": 0.0233,
+    "top1": 90.86,
     "pieces": [
      0.137,
      0.202,
@@ -222,6 +222,24 @@
      0.151,
      0.128
     ]
+   }
+  },
+  "m1.5d4.0": {
+   "gb": 8.16,
+   "WikiText-2": {
+    "kl": 0.5304,
+    "kl_standard_error": 0.0254,
+    "top1": 71.38
+   },
+   "code": {
+    "kl": 0.3834,
+    "kl_standard_error": 0.0425,
+    "top1": 86.63
+   },
+   "documentation": {
+    "kl": 0.514,
+    "kl_standard_error": 0.0442,
+    "top1": 81.6
    }
   }
  },
