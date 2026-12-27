@@ -315,7 +315,7 @@ def main() -> None:
 
             {plate("speed", "Decode Speed", "RTX 3090",
                    decode_bars_svg(rows),
-                   "* Embeddings in system RAM. † Speculative drafting, previous 12.7 GB pack.")}
+                   "* Embeddings in system RAM. † Speculative drafting.")}
 
             {plate("metal", "Apple M5 Context Scaling", "Muse 30B 3.0b, 16 GB",
                    metal_svg(mac),

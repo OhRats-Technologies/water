@@ -166,7 +166,7 @@ def decode_bars_svg(rows: List[dict]) -> str:
         ]),
         ("Large and MoE", [
             ("NemoChonk 95B (m1.5d4.0)*", by_key[("NemoChonk Nano 95B", "m1.5d4.0")]["speed"], "27.2 GB, embeddings in RAM"),
-            ("Muse 30B (3.0b)†", by_key[("Muse Glimmer 1.5 30B", "3.0b")]["draft_speed"], "drafted, previous 12.7 GB pack"),
+            ("Muse 30B (3.9b)†", by_key[("Muse Glimmer 1.5 30B", "3.9b")]["draft_speed"], "speculative drafting"),
             ("Qwen4 35B A3B (m1.5d4.0)", by_key[("Qwen4 35B A3B", "m1.5d4.0")]["speed"], "8.9 GB weights on GPU"),
         ]),
     ]
