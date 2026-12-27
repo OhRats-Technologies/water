@@ -66,8 +66,8 @@ def score(folder: str, ids: torch.Tensor, want: torch.Tensor, tables: Optional[s
         found = (F.log_softmax(runner.forward_logits(piece[None].to(DEV))[0, FIRST : LENGTH - 1].float(), -1) for piece in ids)
     kl, same = [], []
     for got, ref in zip(found, want):
-        got = got.to(DEV)
-        ref = ref.to(DEV)
+        got = got.cpu()
+        ref = ref.cpu()
         kl.append((ref.exp() * (ref - got)).sum(-1))
         same.append(ref.argmax(-1) == got.argmax(-1))
     kl, same = torch.cat(kl), torch.cat(same).float()
