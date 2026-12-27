@@ -462,6 +462,68 @@
      0.225
     ]
    }
+  },
+  "m2.0d4.0_tune2b": {
+   "gb": 10.173,
+   "note": "Continued from m2.0d4.0_tune2 for 16 more steps, batch 16, lr 0.006 cosine decay (good_text.json only).",
+   "fit": {
+    "strength": 0.98,
+    "before": 0.1653,
+    "after": 0.1648
+   },
+   "WikiText-2": {
+    "kl": 0.2346,
+    "kl_standard_error": 0.013,
+    "top1": 80.12,
+    "median": 0.1053,
+    "kl_soft": 0.2333,
+    "best_strength_for_this_text": 0.97,
+    "kl_there": 0.2332,
+    "pieces": [
+     0.216,
+     0.25,
+     0.219,
+     0.168,
+     0.193,
+     0.226,
+     0.211,
+     0.242,
+     0.269,
+     0.33,
+     0.2,
+     0.29
+    ]
+   },
+   "code": {
+    "kl": 0.1984,
+    "kl_standard_error": 0.0458,
+    "top1": 91.01,
+    "median": 0.0043,
+    "kl_soft": 0.1969,
+    "best_strength_for_this_text": 0.94,
+    "kl_there": 0.1955,
+    "pieces": [
+     0.125,
+     0.117,
+     0.299,
+     0.254
+    ]
+   },
+   "documentation": {
+    "kl": 0.2773,
+    "kl_standard_error": 0.0255,
+    "top1": 87.49,
+    "median": 0.0201,
+    "kl_soft": 0.2764,
+    "best_strength_for_this_text": 0.96,
+    "kl_there": 0.2761,
+    "pieces": [
+     0.268,
+     0.34,
+     0.285,
+     0.216
+    ]
+   }
   }
  }
 }
