@@ -22,18 +22,20 @@
    "top1": 91.64
   },
   "4.0b": {
-   "gb": 14.1,
-   "kl": 0.03155,
-   "kl_standard_error": 0.00192,
-   "kl_p99": 0.4235,
-   "top1": 93.26
+   "gb": 14.094,
+   "kl": 0.02514,
+   "kl_standard_error": 0.00145,
+   "kl_p99": 0.3507,
+   "top1": 93.74,
+   "packing": "pair-level per-survivor error feedback, Qwen3.5 4B chat text (608 texts of 512 tokens)"
   },
   "4.5b": {
-   "gb": 15.646,
-   "kl": 0.02361,
-   "kl_standard_error": 0.00171,
-   "kl_p99": 0.35,
-   "top1": 94.13
+   "gb": 15.48,
+   "kl": 0.02039,
+   "kl_standard_error": 0.00149,
+   "kl_p99": 0.3002,
+   "top1": 94.72,
+   "packing": "pair-level per-survivor error feedback, Qwen3.5 4B chat text (608 texts of 512 tokens)"
   }
  },
  "replaced": {
