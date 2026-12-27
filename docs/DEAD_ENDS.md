@@ -17,7 +17,7 @@ Read the relevant category before launching any sweep or kernel prototype.
 | Category | Entries | File |
 |---|---:|---|
 | KV Cache, Rotations, and Spectral Transforms | 13 | [docs/dead_ends/kv_and_transforms.md](dead_ends/kv_and_transforms.md) |
-| Trellis Encoders, Codebooks, and Bit-Plane Representations | 32 | [docs/dead_ends/trellis_and_codebooks.md](dead_ends/trellis_and_codebooks.md) |
+| Trellis Encoders, Codebooks, and Bit-Plane Representations | 34 | [docs/dead_ends/trellis_and_codebooks.md](dead_ends/trellis_and_codebooks.md) |
 | Rate Allocation Surrogates and Dense Weight Codes | 17 | [docs/dead_ends/rate_allocation_and_dense.md](dead_ends/rate_allocation_and_dense.md) |
 | Decode Kernels, Speculative Branching, and lm_head Acceleration | 27 | [docs/dead_ends/decode_kernels_and_lmhead.md](dead_ends/decode_kernels_and_lmhead.md) |
 
@@ -127,3 +127,5 @@ Read the relevant category before launching any sweep or kernel prototype.
 | 93 | [More bits outside the experts of Qwen4-35B-A3B at 2-bit experts](dead_ends/rate_allocation_and_dense.md#93-more-bits-outside-the-experts-of-qwen4-35b-a3b-at-2-bit-experts) | `rate_allocation_and_dense` |
 | 94 | [Removing the drift of Qwen4-35B-A3B at 2-bit experts](dead_ends/rate_allocation_and_dense.md#94-removing-the-drift-of-qwen4-35b-a3b-at-2-bit-experts) | `rate_allocation_and_dense` |
 | 95 | [More bits for the experts of Qwen4-35B-A3B that matter most](dead_ends/rate_allocation_and_dense.md#95-more-bits-for-the-experts-of-qwen4-35b-a3b-that-matter-most) | `rate_allocation_and_dense` |
+| 96 | [Tropical matrix-product codebooks (`TP^2` and folded 2D max-plus) at `2.5 bpw`](dead_ends/trellis_and_codebooks.md#96-tropical-matrix-product-codebooks-tp2-and-folded-2d-max-plus-at-25-bpw) | `trellis_and_codebooks` |
+| 97 | [1D alternating `2/3`-bit scalar trellis for `2.5 bpw`](dead_ends/trellis_and_codebooks.md#97-1d-alternating-23-bit-scalar-trellis-for-25-bpw) | `trellis_and_codebooks` |

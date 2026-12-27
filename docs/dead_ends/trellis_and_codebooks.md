@@ -337,3 +337,23 @@ Disposition: rejected in favor of a single unified **2D Bitshift-Trellis LUT** (
 **Hypothesis:** Reusing the existing `2.0 bpw` (`1 KB` SMEM) 2D trellis codebook in two residual stages would provide a cheap `4.0 bpw` tier without a larger shared-memory LUT.
 
 **Result:** On $\mathcal{N}(0, 1)$, 2-stage residual `2.0 + 2.0` scored MSE `0.00844` (`+3.34 dB` above Shannon, `2x` LDS lookups per half2), whereas single-stage byte-aligned `4.0 bpw` (`S = 4, Br = 256`, `4 KB` `s_cb[1024]`) scored MSE `0.00760` (`+2.89 dB`, `1.52x` better than scalar uniform `4.0 bpw`) and runs at `700 GB/s` (`0.190 ms` on `39936 x 6656` fused `Gate + Up`) with zero cross-word bit-unpacking.
+
+## 96. Tropical matrix-product codebooks (`TP^2` and folded 2D max-plus) at `2.5 bpw`
+
+- **Assumption:** A lookup-free cascade of $2 \times 2$ or $3 \times 3$ tropical $(\max, +)$ matrices (as used in surfaceology to generate polyhedral fans with zero lookup tables) can replace the `4 KB` SMEM LUT in `Trellis2D` and close the `1.05 dB` Gaussian MSE gap to `EXL3 mul1` (`0.03450`) at `2.5 bpw`.
+- **Measurement:** Exact Viterbi oracle on `32,768` i.i.d. $\mathcal{N}(0, 1)$ weights (`T = 32` steps, `2` weights/step, Shannon limit `0.03125`, `Trellis2D` `10-bit` LUT `0.04394`):
+  - Tropical projective $\mathbb{TP}^2$ (`3x3` max-plus, `W = 10..13`): MSE `0.45563` to `0.47170` (`+11.64` to `+11.79 dB` above Shannon).
+  - Folded 2D piecewise-linear (`abs`, `W = 10..13`): MSE `0.29847` to `0.34030` (`+9.80` to `+10.37 dB` above Shannon).
+- **Exact cause:** By tropical Perron-Frobenius contraction, multiplying random max-plus matrices collapses all $2^W$ trajectories exponentially onto a tiny rank-1 attractor, the opposite of uniform space-filling dispersion. An orthogonal Hadamard transform preserves cardinality and pairwise distances, so it cannot undo this collapse.
+- **Verdict:** Rejected for codebook generation. Keep tropical / binary-geometry structures strictly for discrete selection or polytope-boundary problems, not Gaussian codebooks.
+
+## 97. 1D alternating `2/3`-bit scalar trellis for `2.5 bpw`
+
+- **Assumption:** Shifting `2` bits on even weights and `3` bits on odd weights (`1` weight/step, exact `2.5 bpw`) doubles the step constraint length inside the same `4 KB` SMEM LUT (`2048` FP16 scalars, `W = 11` bits vs `Trellis2D`'s `W = 10` bits) and beats `Trellis2D` (`0.04394`).
+- **Measurement:** Exact Viterbi oracle on `32,768` held-out $\mathcal{N}(0, 1)$ weights (`T = 64`, 10-iteration LBG-trained scalar LUTs):
+  - `W = 10` (`2 KB` LUT): `0.04814` (`+1.88 dB` vs Shannon).
+  - `W = 11` (`4 KB` LUT): `0.04714` (`+1.79 dB` vs Shannon).
+  - `W = 12` (`8 KB` LUT): `0.04659` (`+1.73 dB` vs Shannon).
+  - `W = 13` (`16 KB` LUT): `0.04588` (`+1.67 dB` vs Shannon), still `+0.19 dB` worse than `Trellis2D` (`4 KB` LUT, `0.04394`).
+- **Exact cause:** By Jensen's inequality on the convex rate-distortion curve $4^{-R}$ (`Water.WaterFill.waterfill_weighted_le`), alternating unequal rates `2` and `3` on equal-variance Gaussian scalars incurs a hard lower bound of $\frac{1}{2}(4^{-2} + 4^{-3}) = 0.0390625$ (`+0.97 dB` above Shannon `0.03125`) even for an infinite trellis.
+- **Verdict:** Rejected. Half-integer rates on equal-variance weights must code pairs (or larger equal-rate blocks) rather than alternating unequal scalar bit widths.
