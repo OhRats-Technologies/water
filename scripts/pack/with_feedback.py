@@ -26,6 +26,8 @@ from safetensors.torch import save_file
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from water.codecs.trellis2d.encode import FUSED, pack_moe_trellis2d, pack_tensor_trellis2d  # noqa: E402
+from water.codecs.trellis2d.feedback import BLOCK, lane_pair_order, pair_factor  # noqa: E402
+from water.codecs.rht import get_rht_perm, largest_pow2_divisor, rht_fwd  # noqa: E402
 from water.runtime.streamed import StreamedModel  # noqa: E402
 from water.runtime.tokenizer import load_tokenizer  # noqa: E402
 
@@ -179,14 +181,35 @@ def main() -> None:
     ap.add_argument("--tables", help="folder with the n-gram table, for a model that has one (pack_ngram_table.py)")
     ap.add_argument("--reuse", help="a pack this script made from the same original, text and ridge: matrices at the same rate are copied")
     ap.add_argument("--layers", type=int, help="stop after this many, to try the script")
-    ap.add_argument("--out", required=True, nargs="+")
+    ap.add_argument("--schur-only", help="skip packing; write per-matrix PS-B2 Schur trace ratio tr(D)/tr(H) to this JSON")
+    ap.add_argument("--out", nargs="+")
     args = ap.parse_args()
-    if len(args.out) != len(args.pack_dir) or args.rates and len(args.rates) != len(args.out):
+    if not args.schur_only and (not args.out or len(args.out) != len(args.pack_dir) or (args.rates and len(args.rates) != len(args.out))):
         ap.error("--pack-dir, --out and --rates need one entry for each size")
 
     with open(args.text, "rb") as f:
         made_with = {"source": args.source, "ridge": args.ridge, "length": args.length, "text": hashlib.sha256(f.read()).hexdigest()}
-    sizes = [Size(*paths, made_with, args.reuse) for paths in zip(args.pack_dir, args.rates or [None] * len(args.out), args.out)]
+    sizes = [] if args.schur_only else [Size(*paths, made_with, args.reuse) for paths in zip(args.pack_dir, args.rates or [None] * len(args.out), args.out)]
+    schur_ratios: Dict[str, float] = {}
+
+    def record_schur(name: str, moment: torch.Tensor, seed_offset: int = 100003) -> None:
+        K = moment.shape[0]
+        b_k = largest_pow2_divisor(K)
+        perm_k, _ = get_rht_perm(K, DEV, seed_offset + 31)
+        seen = moment.to(DEV, torch.float32)
+        for _ in range(2):
+            seen = rht_fwd(seen.index_select(1, perm_k), b_k, seed_offset).T.contiguous()
+        padded = -(-K // BLOCK) * BLOCK
+        if padded != K:
+            wide = torch.eye(padded, device=DEV) * seen.diagonal().mean()
+            wide[:K, :K] = seen
+            seen = wide
+        perm, _ = lane_pair_order(padded, DEV)
+        Hp = seen.index_select(0, perm).index_select(1, perm)
+        _, D2 = pair_factor(Hp, args.ridge)
+        tr_d = float(D2.diagonal(dim1=-2, dim2=-1).sum().item())
+        tr_h = float(Hp.diagonal().sum().item())
+        schur_ratios[name] = tr_d / max(tr_h, 1e-12)
 
     tok = load_tokenizer(args.source)
     with open(args.text, encoding="utf-8") as f:
@@ -221,14 +244,20 @@ def main() -> None:
             break
         t0 = time.time()
         linears = {names[f"{n}.weight"]: m for n, m in layer.named_modules()
-                   if isinstance(m, nn.Linear) and any(z.rates.get(names.get(f"{n}.weight"), 16.0) < 16.0 for z in sizes)}
+                   if isinstance(m, nn.Linear) and (args.schur_only or any(z.rates.get(names.get(f"{n}.weight"), 16.0) < 16.0 for z in sizes))}
         routed = {n: m for n, m in layer.named_modules() if isinstance(getattr(m, "gate_up_proj", None), nn.Parameter)}
-        inputs = {n: ExpertInputs(m) for n, m in routed.items()}
+        inputs = {n: ExpertInputs(m) for n, m in routed.items()} if not args.schur_only else {}
         handles = [routed[n].register_forward_pre_hook(i_) for n, i_ in inputs.items()]
         moments = watch(linears, run)
         for h in handles:
             h.remove()
         t1 = time.time()
+        if args.schur_only:
+            for n, m_h in moments.items():
+                record_schur(n, m_h)
+            del moments
+            print(f"layer {i}: {len(linears)} schur ratios, statistics {t1 - t0:.0f} s, factor {time.time() - t1:.1f} s", flush=True)
+            continue
         shard(f"layer-{i:03d}.safetensors", {n: (m.weight.data, moments[n]) for n, m in linears.items()})
         for path, seen in inputs.items():
             for part, moment in seen.moments().items():
@@ -247,6 +276,17 @@ def main() -> None:
     # A model whose output head is the embedding has one matrix for both, encoded for what the head reads.
     head_name, head = model.head()
     head_name = head_name or model.embedding_name
+    if args.schur_only:
+        if args.layers is None:
+            moment = 0
+            for x in model.outputs():
+                flat = x.reshape(-1, x.shape[-1]).float()
+                moment = moment + flat.T @ flat / rows.numel()
+            record_schur(head_name, moment)
+        with open(args.schur_only, "w", encoding="utf-8") as f:
+            json.dump(schur_ratios, f, indent=1)
+        print(f"wrote {len(schur_ratios)} schur ratios to {args.schur_only}", flush=True)
+        return
     if args.layers is None and any(z.rates.get(head_name, 16.0) < 16.0 for z in sizes):
         moment = 0
         for x in model.outputs():
