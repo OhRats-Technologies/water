@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import queue
 import re
 import signal
 import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -25,10 +27,80 @@ SERVE_INTERNAL_PORT = 18080
 
 
 def _find_python() -> str:
-    cand = ROOT / ".venv-qwen4" / "bin" / "python"
-    if cand.is_file():
-        return str(cand)
+    candidates = [ROOT / ".venv-qwen4" / "bin" / "python"]
+    if sys.platform == "darwin" and platform.machine() == "arm64":
+        candidates.insert(0, Path.home() / ".cache" / "ohrats-water" / "metal-dev" / "venv" / "bin" / "python")
+    for cand in candidates:
+        if cand.is_file():
+            return str(cand)
     return "python3"
+
+
+def _serve_command(
+    model_name: str,
+    model_path: str,
+    drafter_path: Optional[str],
+    max_seq_len: int,
+    kv_mode: Optional[str],
+    cpu_embed: bool,
+) -> Tuple[Optional[List[str]], Optional[str]]:
+    if sys.platform == "darwin" and platform.machine() == "arm64":
+        cfg_path = Path(model_path) / "config.json"
+        if not cfg_path.is_file():
+            return None, f"Missing config.json in {model_path}."
+        try:
+            model_type = json.loads(cfg_path.read_text(encoding="utf-8")).get("model_type", "")
+        except Exception as exc:
+            return None, f"Failed to read {cfg_path}: {exc}"
+        if not str(model_type).startswith("muse"):
+            return None, f"The Mac Metal server supports Muse Glimmer only so far, not {model_type or 'unknown'}."
+        ctx = int(max_seq_len) if max_seq_len and max_seq_len > 0 else 32768
+        cmd = [
+            _find_python(),
+            "-u",
+            "-m",
+            "water.metal.server",
+            "--pack-dir",
+            model_path,
+            "--name",
+            model_name,
+            "--context",
+            str(ctx),
+            "--port",
+            str(SERVE_INTERNAL_PORT),
+            "--copy-match",
+            "8",
+            "--cache-dir",
+            str(Path.home() / ".cache" / "ohrats-water" / "metal-states"),
+            "--cache-gib",
+            "8",
+        ]
+        if drafter_path:
+            cmd.extend(["--drafter", drafter_path])
+        if kv_mode == "bf16":
+            cmd.append("--exact-cache")
+        return cmd, None
+
+    cmd = [
+        _find_python(),
+        "-u",
+        str(ROOT / "scripts" / "serve_water.py"),
+        "--model-dir",
+        model_path,
+        "--model-name",
+        model_name,
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(SERVE_INTERNAL_PORT),
+    ]
+    if drafter_path:
+        cmd.extend(["--draft-dir", drafter_path])
+    if max_seq_len and max_seq_len > 0:
+        cmd.extend(["--max-seq-len", str(int(max_seq_len))])
+    if cpu_embed:
+        cmd.append("--cpu-embed")
+    return cmd, None
 
 
 class EventBus:
@@ -145,25 +217,9 @@ class JobManager:
         if force_unload:
             self.stop_serve()
 
-        cmd = [
-            _find_python(),
-            "-u",
-            str(ROOT / "scripts" / "serve_water.py"),
-            "--model-dir",
-            model_path,
-            "--model-name",
-            model_name,
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(SERVE_INTERNAL_PORT),
-        ]
-        if drafter_path:
-            cmd.extend(["--draft-dir", drafter_path])
-        if max_seq_len and max_seq_len > 0:
-            cmd.extend(["--max-seq-len", str(int(max_seq_len))])
-        if cpu_embed:
-            cmd.append("--cpu-embed")
+        cmd, err = _serve_command(model_name, model_path, drafter_path, max_seq_len, kv_mode, cpu_embed)
+        if err is not None or cmd is None:
+            return False, err or "Failed to build serve command."
 
         env = os.environ.copy()
         env["PYTHONPATH"] = str(ROOT)

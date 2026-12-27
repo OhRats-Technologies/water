@@ -322,5 +322,109 @@
     ]
    }
   }
+ },
+ "softening_2026-12-27": {
+  "fit_text": "12 pieces of 2048 tokens from slices of good_text.json beyond the first 512 tokens not read during packing.",
+  "m2.0d4.0": {
+   "fit": {
+    "strength": 0.95,
+    "before": 0.2153,
+    "after": 0.21
+   },
+   "WikiText-2": {
+    "kl": 0.2745,
+    "without": 0.2839,
+    "se_of_change": 0.0009,
+    "pieces_better": 12,
+    "of": 12,
+    "median": 0.126,
+    "best_strength_for_this_text": 0.93,
+    "kl_there": 0.2734
+   },
+   "code": {
+    "kl": 0.232,
+    "without": 0.2412,
+    "se_of_change": 0.0022,
+    "pieces_better": 4,
+    "of": 4,
+    "median": 0.0033,
+    "best_strength_for_this_text": 0.85,
+    "kl_there": 0.2231
+   },
+   "documentation": {
+    "kl": 0.3135,
+    "without": 0.3231,
+    "se_of_change": 0.0012,
+    "pieces_better": 4,
+    "of": 4,
+    "median": 0.0185,
+    "best_strength_for_this_text": 0.87,
+    "kl_there": 0.3063
+   }
+  }
+ },
+ "tuned_block_gain_push_2026-12-27": {
+  "method": "tune.py on 64 pieces of 2048 tokens from good_text.json (no WikiText, code, or docs), 24 steps, batch 8, lr 0.002 cosine decay. 1.3 MB FP32 (0.65 MB BF16) per-block attn/mlp gain and push vectors.",
+  "m2.0d4.0_tune2": {
+   "gb": 10.173,
+   "fit": {
+    "strength": 0.99,
+    "before": 0.1677,
+    "after": 0.1673
+   },
+   "WikiText-2": {
+    "kl": 0.2425,
+    "kl_standard_error": 0.0134,
+    "top1": 79.78,
+    "median": 0.1055,
+    "kl_soft": 0.2413,
+    "best_strength_for_this_text": 0.96,
+    "kl_there": 0.2398,
+    "pieces": [
+     0.223,
+     0.265,
+     0.228,
+     0.172,
+     0.2,
+     0.234,
+     0.217,
+     0.25,
+     0.282,
+     0.339,
+     0.204,
+     0.296
+    ]
+   },
+   "code": {
+    "kl": 0.2101,
+    "kl_standard_error": 0.0485,
+    "top1": 90.93,
+    "median": 0.004,
+    "kl_soft": 0.209,
+    "best_strength_for_this_text": 0.91,
+    "kl_there": 0.2043,
+    "pieces": [
+     0.131,
+     0.125,
+     0.32,
+     0.264
+    ]
+   },
+   "documentation": {
+    "kl": 0.2824,
+    "kl_standard_error": 0.0241,
+    "top1": 87.39,
+    "median": 0.0184,
+    "kl_soft": 0.2815,
+    "best_strength_for_this_text": 0.94,
+    "kl_there": 0.2793,
+    "pieces": [
+     0.274,
+     0.342,
+     0.29,
+     0.225
+    ]
+   }
+  }
  }
 }

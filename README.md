@@ -16,7 +16,7 @@ Water compresses a language model to the size you choose and serves it on one GP
 weights matter most and gives them more bits.
 
 - **Pick a size, not a recipe.** One number trades quality against size for the whole model.
-- **Fast.** On an RTX 3090, Qwen3.5 9B at 4 bits writes 100 tokens per second, against 41 uncompressed.
+- **Fast.** Muse Glimmer 1.5 30B at 3 bits (52 GiB uncompressed) writes 100 tokens per second on an RTX 3090 with drafting (52 without), and 57 editing code on a 16 GB MacBook Air.
 - **Made for agents.** One click connects OpenCode and Pi. Requests share cached prompts and run together.
 - **Checked.** The rule that divides the bits is [proved](lean/Water), and every model card lists measured quality.
 
