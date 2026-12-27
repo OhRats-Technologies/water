@@ -11,7 +11,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from site_charts import batch_svg, decode_bars_svg, fit_plate, metal_svg, pareto_svg, ratio_svg, server_svg  # noqa: E402
+from site_charts import batch_svg, decode_bars_svg, family_kl_svg, fit_plate, metal_svg, pareto_svg, ratio_svg, server_svg  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "benchmarks" / "results"
@@ -160,6 +160,12 @@ STYLE = """
         .plate-body { padding: 0.85rem 1rem 0.5rem; min-width: 0; }
         .plate-foot { padding: 0.35rem 1.25rem 1rem; font-family: var(--or-font-mono); font-size: 0.74rem; line-height: 1.5; color: var(--or-text-muted); }
 
+        .tab-bar { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; padding: 0 1.25rem; margin-top: 0.75rem; }
+        .tab-btn { border: 0; background: none; padding: 0.35rem 0; border-bottom: 2px solid transparent; font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--or-text-muted); cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+        .tab-btn:hover { color: var(--or-text); }
+        .tab-btn[aria-selected="true"] { color: var(--or-text); border-bottom-color: var(--or-accent); }
+        .tab-panel[hidden] { display: none; }
+
         .plate-grid-asym { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem; }
 
         .masthead { display: grid; gap: 0.65rem; padding-bottom: 0.25rem; }
@@ -273,6 +279,44 @@ def main() -> None:
     page("", "Water: big models on your machine",
          "Compress language models to fit your memory and run them fast locally.", home)
 
+    tab_order = [
+        ("muse", "Muse 30B", "Muse Glimmer 1.5 30B"),
+        ("nemochonk", "NemoChonk 95B", "NemoChonk Nano 95B"),
+        ("qwen4", "Qwen4 35B", "Qwen4 35B A3B"),
+        ("lfm3", "LFM3 2B", "LFM3 Omni 2B"),
+        ("d1", "d1 Omni 2B", "d1 Omni 2B"),
+        ("minicpm5", "MiniCPM5 2B", "MiniCPM5 2B"),
+        ("qwen35-9b", "Qwen3.5 9B", "Qwen3.5 9B"),
+        ("qwen35-4b", "Qwen3.5 4B", "Qwen3.5 4B"),
+        ("qwen35-2b", "Qwen3.5 2B", "Qwen3.5 2B"),
+        ("qwen35-08b", "Qwen3.5 0.8B", "Qwen3.5 0.8B"),
+    ]
+    rows_by_title = {}
+    for r in rows:
+        rows_by_title.setdefault(r["title"], []).append(r)
+    tab_buttons = "".join(
+        f'<button type="button" role="tab" class="tab-btn" data-tab="{tid}" aria-selected="{"true" if tid == "muse" else "false"}">{escape(short)}</button>'
+        for tid, short, _ in tab_order
+    )
+    tab_panels = []
+    for tid, _, full in tab_order:
+        if tid == "muse":
+            svg = pareto_svg(muse_fb, muse_base, compact=False)
+            note = "Text weights only, 2,046 held-out WikiText-2 tokens. 3.0b is published; 3.6b, 4.0b, and 4.5b are measured locally."
+        else:
+            fpts = rows_by_title[full]
+            svg = family_kl_svg(full, fpts)
+            note = f"{escape(full)}: {len(fpts)} published packs, held-out WikiText-2 KL against the original."
+        hidden = "" if tid == "muse" else " hidden"
+        tab_panels.append(f'<div class="tab-panel" role="tabpanel" data-panel="{tid}"{hidden}><div class="plate-body">{svg}</div><footer class="plate-foot">{note}</footer></div>')
+    pareto_plate = (
+        f'<article class="plate" id="pareto">'
+        f'<header class="plate-head"><span>KL vs Pack Size</span><span>All 10 families</span></header>'
+        f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
+        f'{"".join(tab_panels)}'
+        f'</article>'
+    )
+
     bench = f"""<main class="bench-shell">
         <div class="bench-main">
             <header class="masthead">
@@ -280,9 +324,7 @@ def main() -> None:
                 <p>Size, prediction error, and speed across 10 published model families, generated from raw JSON results.</p>
             </header>
 
-            {plate("pareto", "Muse Glimmer 30B Pareto Frontier", "KL vs Text GB, 2,046 tokens",
-                   pareto_svg(muse_fb, muse_base, compact=False),
-                   "Text weights only, 2,046 held-out WikiText-2 tokens. 3.0b is published; 3.6b, 4.0b, and 4.5b are measured locally.")}
+            {pareto_plate}
 
             <div class="plate-grid-asym">
                 {plate("speed", "Decode Speed (RTX 3090)", "Selected published models",
@@ -355,6 +397,15 @@ def main() -> None:
     </main>
     <script>
         (function () {{
+            var tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+            var tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
+            tabBtns.forEach(function (btn) {{
+                btn.addEventListener("click", function () {{
+                    var target = btn.getAttribute("data-tab");
+                    tabBtns.forEach(function (b) {{ b.setAttribute("aria-selected", b === btn ? "true" : "false"); }});
+                    tabPanels.forEach(function (p) {{ p.hidden = p.getAttribute("data-panel") !== target; }});
+                }});
+            }});
             if (!("IntersectionObserver" in window)) return;
             var titleEl = document.getElementById("bench-title");
             var sideTitle = document.getElementById("bench-sidebar-title");

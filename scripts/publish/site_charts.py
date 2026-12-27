@@ -4,6 +4,7 @@ Uses only OhRats CSS variables and currentColor so every chart adapts cleanly to
 with zero external scripts or stylesheets.
 """
 
+import math
 from html import escape
 from typing import List
 
@@ -343,3 +344,54 @@ def server_svg(engine: dict) -> str:
                 f'<text x="{ml + bw + 6:.1f}" y="{yc + 4}" class="svg-tick">{val:,.0f}</text></g>'
             )
     return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="8k-context server prefill and decode throughput on A10G and L40S">{"".join(elems)}</svg>'
+
+
+def family_kl_svg(title: str, pts: List[dict]) -> str:
+    """Clean KL-vs-GB curve for one published model family, auto-scaled from its JSON points."""
+    ordered = sorted(pts, key=lambda r: r["gb"])
+    gbs = [r["gb"] for r in ordered]
+    kls = [r["kl"] for r in ordered]
+    span_x = max(gbs) - min(gbs) or 1.0
+    x0, x1 = max(0.0, min(gbs) - span_x * 0.14), max(gbs) + span_x * 0.14
+    ymax = max(kls) * 1.18 or 0.1
+    # Pick a clean rounded top tick
+    step_candidates = (0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5)
+    step = next((s for s in step_candidates if ymax / s <= 6), 0.5)
+    y1 = math.ceil(ymax / step) * step
+    w, h = 1160, 400
+    ml, mr, mt, mb = 72, 48, 34, 52
+    pw, ph = w - ml - mr, h - mt - mb
+    px = lambda g: ml + (g - x0) / (x1 - x0) * pw
+    py = lambda k: mt + (1.0 - k / y1) * ph
+
+    elems = []
+    n_y = int(round(y1 / step))
+    for i in range(n_y + 1):
+        yt = i * step
+        yy = py(yt)
+        fmt = ".3f" if step < 0.02 else ".2f"
+        elems.append(f'<line x1="{ml}" y1="{yy:.1f}" x2="{w - mr}" y2="{yy:.1f}" class="svg-grid"/>')
+        elems.append(f'<text x="{ml - 10}" y="{yy + 3.5:.1f}" text-anchor="end" class="svg-tick">{yt:{fmt}}</text>')
+    for i in range(6):
+        xt = x0 + (i / 5.0) * (x1 - x0)
+        xx = px(xt)
+        elems.append(f'<line x1="{xx:.1f}" y1="{mt}" x2="{xx:.1f}" y2="{h - mb}" class="svg-grid-soft"/>')
+        elems.append(f'<text x="{xx:.1f}" y="{h - mb + 18}" text-anchor="middle" class="svg-tick">{xt:.1f}</text>')
+    elems.append(f'<line x1="{ml}" y1="{h - mb}" x2="{w - mr}" y2="{h - mb}" class="svg-axis"/>')
+    elems.append(f'<line x1="{ml}" y1="{mt}" x2="{ml}" y2="{h - mb}" class="svg-axis"/>')
+    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 10}" text-anchor="middle" class="svg-axis-label">PACK SIZE (GB), SMALLER IS LEFT</text>')
+    elems.append(f'<text x="16" y="{mt + ph / 2:.1f}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 {mt + ph / 2:.1f})">KL VS ORIGINAL (NATS), LOWER IS BETTER</text>')
+
+    path = " ".join(f'{"M" if i == 0 else "L"}{px(r["gb"]):.1f},{py(r["kl"]):.1f}' for i, r in enumerate(ordered))
+    elems.append(f'<path d="{path}" fill="none" stroke="var(--or-accent)" stroke-width="2"/>')
+    for i, r in enumerate(ordered):
+        x, y = px(r["gb"]), py(r["kl"])
+        dy = -13 if i == 0 or r["kl"] < y1 * 0.8 else 19
+        anchor = "start" if i == 0 else ("end" if i == len(ordered) - 1 else "middle")
+        dx = 6 if i == 0 else (-6 if i == len(ordered) - 1 else 0)
+        elems.append(
+            f'<g><title>{escape(title)} {escape(r["size"])}: {r["gb"]:.2f} GB, KL {r["kl"]:.4f}, Top-1 {r["top1"]:.1f}%</title>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="var(--or-accent)" stroke="var(--or-bg)" stroke-width="1.5"/>'
+            f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" class="svg-pt-accent">{escape(r["size"])}</text></g>'
+        )
+    return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)} KL divergence versus pack size">{"".join(elems)}</svg>'
