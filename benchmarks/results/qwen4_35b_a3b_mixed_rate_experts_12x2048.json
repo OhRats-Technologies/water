@@ -1,0 +1,36 @@
+{
+ "model": "Qwen4-35B-A3B",
+ "text": "12 pieces of 2048 tokens spread evenly over WikiText-2 test, the second half of each: 12,276 predictions",
+ "setup": "experts at 2 bits with half of them at 3 bits, everything else as in m2.0d4.0, about 12.2 GB; the better half has the larger drop in weighted error from 2 to 3 bits on model-written text",
+ "statistics_text": "400 texts sampled from Qwen3.5 0.8B, each started from a random token",
+ "mixes": {
+  "best half of all experts": {
+   "kl": 0.1874,
+   "kl_standard_error": 0.0078,
+   "top1": 81.81
+  },
+  "best half in every layer": {
+   "kl": 0.1822,
+   "kl_standard_error": 0.0074,
+   "top1": 82.1
+  },
+  "random half": {
+   "kl": 0.2126,
+   "kl_standard_error": 0.0111,
+   "top1": 80.91
+  }
+ },
+ "expert_use": {
+  "measure": "correlation over the 256 experts of the squared routing weight, mean of 40 layers, 24 windows of 1024 tokens per text",
+  "random_start_text": {
+   "WikiText-2": 0.122,
+   "Python library code": -0.046,
+   "Python documentation": 0.04
+  },
+  "chat_model_text": {
+   "WikiText-2": 0.286,
+   "Python library code": 0.045,
+   "Python documentation": 0.055
+  }
+ }
+}

@@ -126,3 +126,4 @@ Read the relevant category before launching any sweep or kernel prototype.
 | 92 | [A kernel of our own in place of the cuBLAS int8 product for prompts](dead_ends/decode_kernels_and_lmhead.md#92-a-kernel-of-our-own-in-place-of-the-cublas-int8-product-for-prompts) | `decode_kernels_and_lmhead` |
 | 93 | [More bits outside the experts of Qwen4-35B-A3B at 2-bit experts](dead_ends/rate_allocation_and_dense.md#93-more-bits-outside-the-experts-of-qwen4-35b-a3b-at-2-bit-experts) | `rate_allocation_and_dense` |
 | 94 | [Removing the drift of Qwen4-35B-A3B at 2-bit experts](dead_ends/rate_allocation_and_dense.md#94-removing-the-drift-of-qwen4-35b-a3b-at-2-bit-experts) | `rate_allocation_and_dense` |
+| 95 | [More bits for the experts of Qwen4-35B-A3B that matter most](dead_ends/rate_allocation_and_dense.md#95-more-bits-for-the-experts-of-qwen4-35b-a3b-that-matter-most) | `rate_allocation_and_dense` |

@@ -334,3 +334,22 @@ state error is 0.07 on the learning text and 0.19 to 0.22 on WikiText.
 
 Data: `benchmarks/results/qwen4_35b_a3b_drift_corrections_6x2048.json`,
 `benchmarks/results/qwen4_35b_a3b_constant_push_6x2048.json`.
+
+## 95. More bits for the experts of Qwen4-35B-A3B that matter most
+
+Idea: a few experts carry most of the loss, so give half of them 3 bits and leave the others at 2, chosen by the drop in
+weighted error on model-written text.
+
+Measured (12,276 WikiText-2 predictions, about 12.2 GB): best half in every layer KL 0.182, best half of the whole model
+0.187, random half 0.213. Unsloth's packs, interpolated to this size, give about 0.169.
+
+Cause: which experts matter depends on the text. On WikiText the top half of the experts carries 98% of the loss at 2
+bits, but the log loss per expert correlates only 0.20 with that on the learning text. That text came from a 0.8B model
+started from random tokens. Text from a chat model is closer to real text, and still far: the correlation of expert use
+is 0.29 with WikiText-2 (0.12 before), 0.04 with Python code (-0.05) and 0.05 with Python documentation (0.04). With
+rates from 1 to 5 bits the choice is predicted to lose on WikiText: 1.04 to 1.11 times the loss of equal rates.
+
+Not tested: a choice made on text of the kind the pack will serve.
+
+Data: `benchmarks/results/qwen4_35b_a3b_mixed_rate_experts_12x2048.json`. The predictions for 1 to 5 bits are computed
+from the losses per expert, not from scored packs.
