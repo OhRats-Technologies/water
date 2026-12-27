@@ -52,7 +52,7 @@ def packs() -> list:
             speed = None if pack.get("decode_backend") in OLD_PATHS else pack.get("meas_tok_s")
             rows.append({
                 "title": title, "repo": f"https://huggingface.co/OhRats/{repo}-Water", "size": size,
-                "gb": pack["disk_gib"] * GIB, "top1": pack["top1_pct"], "kl": pack["meas_kl_nats"],
+                "gb": pack["disk_gib"] * GIB, "top1": pack["top1_pct"], "top5": pack.get("top5_pct"), "kl": pack["meas_kl_nats"],
                 "speed": speed, "draft_speed": pack.get("dflash2_tree16_tok_s"),
                 "original": original.get("tok_s"), "original_gb": (original["disk_gib"] * GIB) if original.get("disk_gib") else None,
             })
@@ -101,11 +101,23 @@ def quality(rows: list) -> str:
     for r in rows:
         name = "" if r["title"] == last else f'<a href="{r["repo"]}">{escape(r["title"])}</a>'
         last = r["title"]
-        speed_txt = cell(r["speed"], ".0f")
-        if r["draft_speed"]:
-            speed_txt = f"{speed_txt} ({r['draft_speed']:.0f} drafted)" if speed_txt else f"{r['draft_speed']:.0f} drafted"
-        out.append([name, r["size"], cell(r["gb"], ".1f"), cell(r["top1"], ".1f"), cell(r["kl"], ".3f"), speed_txt])
-    return table(["Model", "Size", "GB", "Same next word, %", "KL", "Tokens/s"], out)
+        shown = r["draft_speed"] if r["draft_speed"] else r["speed"]
+        speed_txt = cell(shown, ".0f") + ("*" if r["draft_speed"] else "") if shown is not None else ""
+        out.append([name, r["size"], cell(r["gb"], ".1f"), cell(r["top1"], ".1f"), cell(r["top5"], ".1f"), cell(r["kl"], ".3f"), speed_txt])
+    return table(["Model", "Size", "GB", "Top-1, %", "Top-5, %", "KL", "Tokens/s"], out)
+
+
+def unsloth_muse_table() -> str:
+    """Published Muse Glimmer 3.0b against Unsloth UD-IQ2_XXS at matched size."""
+    water = load("muse_glimmer_feedback_2x2048")["packs"]["3.0b"]
+    unsloth = load("muse_glimmer_matched_baselines")["gguf_matched"]["UD-IQ2_XXS"]
+    return table(
+        ["Pack", "GB", "Top-1, %", "KL (lower is better)"],
+        [
+            ["Water 3.0b", f'{water["gb"]:.2f}', f'{water["top1"]:.1f}', f'{water["kl"]:.4f}'],
+            ["Unsloth UD-IQ2_XXS", f'{unsloth["text_size_gb"]:.2f}', f'{unsloth["top1_percent"]:.1f}', f'{unsloth["kl_mean"]:.4f}'],
+        ],
+    )
 
 
 def against_original(rows: list) -> str:
@@ -245,6 +257,9 @@ def main() -> None:
     rows = packs()
     by_name = {(r["title"], r["size"]): r for r in rows}
     muse = by_name[("Muse Glimmer 1.5 30B", "3.0b")]
+    muse_fb = load("muse_glimmer_feedback_2x2048")["packs"]["3.0b"]
+    unsloth_iq2 = load("muse_glimmer_matched_baselines")["gguf_matched"]["UD-IQ2_XXS"]
+    nemo = by_name[("NemoChonk Nano 95B", "m1.5d4.0")]
     qwen4 = by_name[("Qwen4 35B A3B", "m1.5d4.0")]
     lfm3 = by_name[("LFM3 Omni 2B", "4.0b")]
     mac = mac_speeds()
@@ -255,7 +270,14 @@ def main() -> None:
             <div class="proof-num">{muse["draft_speed"]:.0f}<span>tok/s</span></div>
             <div class="proof-copy">
                 <div class="proof-title">Muse Glimmer 1.5 30B</div>
-                <div class="proof-sub">{muse["original_gb"]:.0f} GB uncompressed -> {muse["gb"]:.1f} GB. RTX 3090 with drafting ({muse["speed"]:.0f} without).</div>
+                <div class="proof-sub">{muse["original_gb"]:.0f} GB uncompressed -> {muse_fb["gb"]:.1f} GB published. RTX 3090 with DFlash-2 drafting.</div>
+            </div>
+        </div>
+        <div class="proof-row">
+            <div class="proof-num">{nemo["speed"]:.0f}<span>tok/s</span></div>
+            <div class="proof-copy">
+                <div class="proof-title">NemoChonk Nano 95B</div>
+                <div class="proof-sub">{nemo["gb"]:.1f} GB on disk (19.2 GiB on GPU with --cpu-embed). RTX 3090.</div>
             </div>
         </div>
         <div class="proof-row">
@@ -265,27 +287,20 @@ def main() -> None:
                 <div class="proof-sub">Editing code on Apple M5 ({mac_short["write"]:.0f} tok/s writing new code). Up to 256k context.</div>
             </div>
         </div>
-        <div class="proof-row">
-            <div class="proof-num">{lfm3["speed"] / lfm3["original"]:.1f}x<span>faster</span></div>
-            <div class="proof-copy">
-                <div class="proof-title">LFM3 Omni 2B at 4 bits</div>
-                <div class="proof-sub">{lfm3["speed"]:.0f} vs {lfm3["original"]:.0f} tok/s uncompressed on RTX 3090. {lfm3["gb"]:.1f} GB.</div>
-            </div>
-        </div>
         <p class="proof-foot">Models that did not fit your memory, running faster than full precision on the ones that do. <a href="/benchmarks/">Full benchmarks</a></p>
     </div>"""
 
     size_bars = "\n".join([
         bar_row("Muse Glimmer 30B (BF16)", "Won't fit 24 GB", 100.0, f'{muse["original_gb"]:.0f} GB'),
-        bar_row("Muse Glimmer 30B (Water 3.0b)", "RTX 3090 + 16 GB Mac", 100.0 * muse["gb"] / muse["original_gb"], f'{muse["gb"]:.1f} GB', strong=True),
+        bar_row("Muse Glimmer 30B (Water 3.0b)", "RTX 3090 + 16 GB Mac", 100.0 * muse_fb["gb"] / muse["original_gb"], f'{muse_fb["gb"]:.1f} GB', strong=True),
         bar_row("Qwen4 35B A3B (Water m1.5d4.0)", "Trunk + 42 GB disk table", 100.0 * qwen4["gb"] / muse["original_gb"], f'{qwen4["gb"]:.1f} GB', strong=True),
-        bar_row("LFM3 Omni 2B (Water 4.0b)", "333 tok/s", 100.0 * lfm3["gb"] / muse["original_gb"], f'{lfm3["gb"]:.1f} GB', strong=True),
+        bar_row("LFM3 Omni 2B (Water 4.0b)", "1.6x faster than BF16", 100.0 * lfm3["gb"] / muse["original_gb"], f'{lfm3["gb"]:.1f} GB', strong=True),
     ])
     speed_bars = "\n".join([
         bar_row("LFM3 Omni 2B (BF16)", "Original", 100.0 * lfm3["original"] / lfm3["speed"], f'{lfm3["original"]:.0f} tok/s'),
         bar_row("LFM3 Omni 2B (Water 4.0b)", "1.6x faster", 100.0, f'{lfm3["speed"]:.0f} tok/s', strong=True),
-        bar_row("Muse Glimmer 30B (Water 3.0b)", "No drafter", 100.0 * muse["speed"] / lfm3["speed"], f'{muse["speed"]:.0f} tok/s'),
-        bar_row("Muse Glimmer 30B (Water 3.0b)", "With DFlash-2 drafter", 100.0 * muse["draft_speed"] / lfm3["speed"], f'{muse["draft_speed"]:.0f} tok/s', strong=True),
+        bar_row("NemoChonk Nano 95B (Water m1.5d4.0)", "RTX 3090, --cpu-embed", 100.0 * nemo["speed"] / lfm3["speed"], f'{nemo["speed"]:.0f} tok/s', strong=True),
+        bar_row("Muse Glimmer 30B (Water 3.0b)", "RTX 3090, DFlash-2", 100.0 * muse["draft_speed"] / lfm3["speed"], f'{muse["draft_speed"]:.0f} tok/s', strong=True),
     ])
 
     home = f"""<main>
@@ -330,6 +345,17 @@ def main() -> None:
             <div class="band-head">
                 <span class="band-num">02</span>
                 <div>
+                    <h2>Lower error at the same size.</h2>
+                    <p>Published Muse Glimmer 1.5 30B Water 3.0b ({muse_fb["gb"]:.2f} GB) against Unsloth UD-IQ2_XXS ({unsloth_iq2["text_size_gb"]:.2f} GB) on the same 2,046 held-out WikiText-2 predictions.</p>
+                </div>
+            </div>
+            {unsloth_muse_table()}
+        </section>
+
+        <section class="band">
+            <div class="band-head">
+                <span class="band-num">03</span>
+                <div>
                     <h2>A 30B model on a fanless MacBook Air.</h2>
                     <p>Muse Glimmer 1.5 30B runs natively on Apple silicon with Metal kernels, DFlash-2 drafting, and saved prompt states. Measured on an M5 with 16 GB unified memory.</p>
                 </div>
@@ -339,7 +365,7 @@ def main() -> None:
 
         <section class="band">
             <div class="band-head">
-                <span class="band-num">03</span>
+                <span class="band-num">04</span>
                 <div>
                     <h2>Built like a tool, not a research demo.</h2>
                     <p>Pick a size, start a server, and keep coding.</p>
@@ -388,9 +414,14 @@ def main() -> None:
         </section>
         <section>
             <h2>Size, quality and speed</h2>
-            <p>"Same next word" is how often the compressed model picks the same top token as the original. KL measures how far its predictions moved; 0 is identical. Speed is one request on an RTX 3090.</p>
+            <p>Top-1 and Top-5 show how often the compressed model keeps the original's best prediction(s). KL measures how far its predictions moved; 0 is identical. Speed is one request on an RTX 3090 (* with DFlash-2 drafting).</p>
             {quality(rows)}
-            <p>An empty speed was not measured on the current kernels, or the model does not fit on that GPU. Muse Glimmer at 5.0b and 6.0b downloads 3.8 GB more than shown, for images and video. Qwen4 also reads a 42 GB table from disk.</p>
+            <p>An empty speed was not measured on the current kernels, or the model does not fit on that GPU. Muse Glimmer at 5.0b and 6.0b downloads 3.8 GB more than shown, for images and video. Qwen4 also reads a 42 GB table from disk. Muse Glimmer 3.0b and 3.9b speeds were measured before today's smaller 10.6 GB 3.0b pack replaced the 12.7 GB pack.</p>
+        </section>
+        <section>
+            <h2>Against Unsloth at matched size</h2>
+            <p>Published Muse Glimmer 1.5 30B Water 3.0b against Unsloth UD-IQ2_XXS on 2,046 held-out WikiText-2 predictions.</p>
+            {unsloth_muse_table()}
         </section>
         <section>
             <h2>Apple M5 16 GB (Muse Glimmer 1.5 30B, 3.0b)</h2>

@@ -147,53 +147,63 @@
         </section>
         <section>
             <h2>Size, quality and speed</h2>
-            <p>"Same next word" is how often the compressed model picks the same top token as the original. KL measures how far its predictions moved; 0 is identical. Speed is one request on an RTX 3090.</p>
+            <p>Top-1 and Top-5 show how often the compressed model keeps the original's best prediction(s). KL measures how far its predictions moved; 0 is identical. Speed is one request on an RTX 3090 (* with DFlash-2 drafting).</p>
             <div class="scroll"><table>
-<thead><tr><th>Model</th><th class=n>Size</th><th class=n>GB</th><th class=n>Same next word, %</th><th class=n>KL</th><th class=n>Tokens/s</th></tr></thead>
+<thead><tr><th>Model</th><th class=n>Size</th><th class=n>GB</th><th class=n>Top-1, %</th><th class=n>Top-5, %</th><th class=n>KL</th><th class=n>Tokens/s</th></tr></thead>
 <tbody>
-<tr><td><a href="https://huggingface.co/OhRats/Qwen3.5-0.8B-Water">Qwen3.5 0.8B</a></td><td class=n>4.0b</td><td class=n>1.0</td><td class=n>86.6</td><td class=n>0.077</td><td class=n>305</td></tr>
-<tr><td></td><td class=n>5.0b</td><td class=n>1.0</td><td class=n>91.0</td><td class=n>0.031</td><td class=n>290</td></tr>
-<tr><td></td><td class=n>6.0b</td><td class=n>1.1</td><td class=n>95.1</td><td class=n>0.010</td><td class=n>290</td></tr>
-<tr><td></td><td class=n>8.0b</td><td class=n>1.2</td><td class=n>97.8</td><td class=n>0.002</td><td class=n>321</td></tr>
-<tr><td><a href="https://huggingface.co/OhRats/Qwen3.5-2B-Water">Qwen3.5 2B</a></td><td class=n>4.0b</td><td class=n>2.4</td><td class=n>88.0</td><td class=n>0.055</td><td class=n>273</td></tr>
-<tr><td></td><td class=n>5.0b</td><td class=n>2.6</td><td class=n>91.6</td><td class=n>0.022</td><td class=n>256</td></tr>
-<tr><td></td><td class=n>6.0b</td><td class=n>2.8</td><td class=n>95.0</td><td class=n>0.008</td><td class=n>242</td></tr>
-<tr><td></td><td class=n>8.0b</td><td class=n>3.1</td><td class=n>97.9</td><td class=n>0.001</td><td class=n>230</td></tr>
-<tr><td><a href="https://huggingface.co/OhRats/Qwen3.5-4B-Water">Qwen3.5 4B</a></td><td class=n>4.0b</td><td class=n>3.8</td><td class=n>89.2</td><td class=n>0.058</td><td class=n>160</td></tr>
-<tr><td></td><td class=n>5.0b</td><td class=n>4.3</td><td class=n>92.7</td><td class=n>0.025</td><td class=n>147</td></tr>
-<tr><td></td><td class=n>6.0b</td><td class=n>4.7</td><td class=n>95.6</td><td class=n>0.009</td><td class=n>138</td></tr>
-<tr><td></td><td class=n>8.0b</td><td class=n>5.6</td><td class=n>98.0</td><td class=n>0.002</td><td class=n>125</td></tr>
-<tr><td><a href="https://huggingface.co/OhRats/Qwen3.5-9B-Water">Qwen3.5 9B</a></td><td class=n>3.0b</td><td class=n>8.1</td><td class=n>82.5</td><td class=n>0.153</td><td class=n>103</td></tr>
-<tr><td></td><td class=n>4.0b</td><td class=n>8.9</td><td class=n>89.6</td><td class=n>0.054</td><td class=n>100</td></tr>
-<tr><td></td><td class=n>5.0b</td><td class=n>9.8</td><td class=n>93.0</td><td class=n>0.027</td><td class=n>89</td></tr>
-<tr><td></td><td class=n>6.0b</td><td class=n>10.7</td><td class=n>95.3</td><td class=n>0.011</td><td class=n>76</td></tr>
-<tr><td></td><td class=n>8.0b</td><td class=n>12.4</td><td class=n>98.2</td><td class=n>0.004</td><td class=n>74</td></tr>
-<tr><td><a href="https://huggingface.co/OhRats/MiniCPM5-2B-Water">MiniCPM5 2B</a></td><td class=n>4.0b</td><td class=n>2.1</td><td class=n>83.5</td><td class=n>0.117</td><td class=n>118</td></tr>
-<tr><td></td><td class=n>5.0b</td><td class=n>2.3</td><td class=n>88.9</td><td class=n>0.050</td><td class=n>113</td></tr>
-<tr><td></td><td class=n>6.0b</td><td class=n>2.6</td><td class=n>94.2</td><td class=n>0.017</td><td class=n>109</td></tr>
-<tr><td></td><td class=n>8.0b</td><td class=n>3.1</td><td class=n>97.6</td><td class=n>0.003</td><td class=n>103</td></tr>
-<tr><td><a href="https://huggingface.co/OhRats/LFM3-Omni-2B-Water">LFM3 Omni 2B</a></td><td class=n>4.0b</td><td class=n>2.1</td><td class=n>84.0</td><td class=n>0.117</td><td class=n>333</td></tr>
-<tr><td></td><td class=n>5.0b</td><td class=n>2.3</td><td class=n>90.2</td><td class=n>0.044</td><td class=n>315</td></tr>
-<tr><td></td><td class=n>6.0b</td><td class=n>2.5</td><td class=n>94.1</td><td class=n>0.016</td><td class=n>304</td></tr>
-<tr><td></td><td class=n>8.0b</td><td class=n>2.9</td><td class=n>96.7</td><td class=n>0.003</td><td class=n>276</td></tr>
-<tr><td><a href="https://huggingface.co/OhRats/d1-Omni-2B-Water">d1 Omni 2B</a></td><td class=n>4.0b</td><td class=n>2.1</td><td class=n>82.2</td><td class=n>0.064</td><td class=n>334</td></tr>
-<tr><td></td><td class=n>5.0b</td><td class=n>2.3</td><td class=n>87.3</td><td class=n>0.031</td><td class=n>315</td></tr>
-<tr><td></td><td class=n>6.0b</td><td class=n>2.5</td><td class=n>92.3</td><td class=n>0.013</td><td class=n>297</td></tr>
-<tr><td></td><td class=n>8.0b</td><td class=n>2.9</td><td class=n>96.5</td><td class=n>0.002</td><td class=n>276</td></tr>
-<tr><td><a href="https://huggingface.co/OhRats/Muse-Glimmer-1.5-30B-Water">Muse Glimmer 1.5 30B</a></td><td class=n>3.0b</td><td class=n>12.7</td><td class=n>88.4</td><td class=n>0.093</td><td class=n>52 (100 drafted)</td></tr>
-<tr><td></td><td class=n>3.9b</td><td class=n>15.6</td><td class=n>92.8</td><td class=n>0.036</td><td class=n>48 (100 drafted)</td></tr>
-<tr><td></td><td class=n>5.0b</td><td class=n>19.4</td><td class=n>94.5</td><td class=n>0.016</td><td class=n></td></tr>
-<tr><td></td><td class=n>6.0b</td><td class=n>22.7</td><td class=n>97.1</td><td class=n>0.007</td><td class=n></td></tr>
-<tr><td><a href="https://huggingface.co/OhRats/Qwen4-35B-A3B-Water">Qwen4 35B A3B</a></td><td class=n>m1.5d4.0</td><td class=n>8.9</td><td class=n>71.0</td><td class=n>0.502</td><td class=n>49</td></tr>
-<tr><td></td><td class=n>m2.0d4.0</td><td class=n>10.9</td><td class=n>77.1</td><td class=n>0.293</td><td class=n>48</td></tr>
-<tr><td></td><td class=n>m3.0d4.0</td><td class=n>15.0</td><td class=n>82.7</td><td class=n>0.158</td><td class=n>49</td></tr>
-<tr><td></td><td class=n>m4.0d4.0</td><td class=n>19.0</td><td class=n>85.1</td><td class=n>0.113</td><td class=n>47</td></tr>
-<tr><td><a href="https://huggingface.co/OhRats/NemoChonk-Nano-95B-Water">NemoChonk Nano 95B</a></td><td class=n>m1.5d4.0</td><td class=n>27.2</td><td class=n>59.0</td><td class=n>1.146</td><td class=n>104</td></tr>
-<tr><td></td><td class=n>m2.0d4.0</td><td class=n>32.9</td><td class=n>75.1</td><td class=n>0.372</td><td class=n></td></tr>
-<tr><td></td><td class=n>m3.0d4.0</td><td class=n>44.1</td><td class=n>86.8</td><td class=n>0.100</td><td class=n></td></tr>
-<tr><td></td><td class=n>m4.0d4.0</td><td class=n>55.4</td><td class=n>89.8</td><td class=n>0.059</td><td class=n></td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/Qwen3.5-0.8B-Water">Qwen3.5 0.8B</a></td><td class=n>4.0b</td><td class=n>1.0</td><td class=n>86.6</td><td class=n>99.3</td><td class=n>0.077</td><td class=n>305</td></tr>
+<tr><td></td><td class=n>5.0b</td><td class=n>1.0</td><td class=n>91.0</td><td class=n>99.9</td><td class=n>0.031</td><td class=n>290</td></tr>
+<tr><td></td><td class=n>6.0b</td><td class=n>1.1</td><td class=n>95.1</td><td class=n>100.0</td><td class=n>0.010</td><td class=n>290</td></tr>
+<tr><td></td><td class=n>8.0b</td><td class=n>1.2</td><td class=n>97.8</td><td class=n>100.0</td><td class=n>0.002</td><td class=n>321</td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/Qwen3.5-2B-Water">Qwen3.5 2B</a></td><td class=n>4.0b</td><td class=n>2.4</td><td class=n>88.0</td><td class=n>99.6</td><td class=n>0.055</td><td class=n>273</td></tr>
+<tr><td></td><td class=n>5.0b</td><td class=n>2.6</td><td class=n>91.6</td><td class=n>99.9</td><td class=n>0.022</td><td class=n>256</td></tr>
+<tr><td></td><td class=n>6.0b</td><td class=n>2.8</td><td class=n>95.0</td><td class=n>100.0</td><td class=n>0.008</td><td class=n>242</td></tr>
+<tr><td></td><td class=n>8.0b</td><td class=n>3.1</td><td class=n>97.9</td><td class=n>100.0</td><td class=n>0.001</td><td class=n>230</td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/Qwen3.5-4B-Water">Qwen3.5 4B</a></td><td class=n>4.0b</td><td class=n>3.8</td><td class=n>89.2</td><td class=n>99.7</td><td class=n>0.058</td><td class=n>160</td></tr>
+<tr><td></td><td class=n>5.0b</td><td class=n>4.3</td><td class=n>92.7</td><td class=n>100.0</td><td class=n>0.025</td><td class=n>147</td></tr>
+<tr><td></td><td class=n>6.0b</td><td class=n>4.7</td><td class=n>95.6</td><td class=n>100.0</td><td class=n>0.009</td><td class=n>138</td></tr>
+<tr><td></td><td class=n>8.0b</td><td class=n>5.6</td><td class=n>98.0</td><td class=n>100.0</td><td class=n>0.002</td><td class=n>125</td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/Qwen3.5-9B-Water">Qwen3.5 9B</a></td><td class=n>3.0b</td><td class=n>8.1</td><td class=n>82.5</td><td class=n>98.3</td><td class=n>0.153</td><td class=n>103</td></tr>
+<tr><td></td><td class=n>4.0b</td><td class=n>8.9</td><td class=n>89.6</td><td class=n>99.6</td><td class=n>0.054</td><td class=n>100</td></tr>
+<tr><td></td><td class=n>5.0b</td><td class=n>9.8</td><td class=n>93.0</td><td class=n>99.8</td><td class=n>0.027</td><td class=n>89</td></tr>
+<tr><td></td><td class=n>6.0b</td><td class=n>10.7</td><td class=n>95.3</td><td class=n>100.0</td><td class=n>0.011</td><td class=n>76</td></tr>
+<tr><td></td><td class=n>8.0b</td><td class=n>12.4</td><td class=n>98.2</td><td class=n>100.0</td><td class=n>0.004</td><td class=n>74</td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/MiniCPM5-2B-Water">MiniCPM5 2B</a></td><td class=n>4.0b</td><td class=n>2.1</td><td class=n>83.5</td><td class=n>98.8</td><td class=n>0.117</td><td class=n>118</td></tr>
+<tr><td></td><td class=n>5.0b</td><td class=n>2.3</td><td class=n>88.9</td><td class=n>99.8</td><td class=n>0.050</td><td class=n>113</td></tr>
+<tr><td></td><td class=n>6.0b</td><td class=n>2.6</td><td class=n>94.2</td><td class=n>99.9</td><td class=n>0.017</td><td class=n>109</td></tr>
+<tr><td></td><td class=n>8.0b</td><td class=n>3.1</td><td class=n>97.6</td><td class=n>100.0</td><td class=n>0.003</td><td class=n>103</td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/LFM3-Omni-2B-Water">LFM3 Omni 2B</a></td><td class=n>4.0b</td><td class=n>2.1</td><td class=n>84.0</td><td class=n>99.0</td><td class=n>0.117</td><td class=n>333</td></tr>
+<tr><td></td><td class=n>5.0b</td><td class=n>2.3</td><td class=n>90.2</td><td class=n>99.8</td><td class=n>0.044</td><td class=n>315</td></tr>
+<tr><td></td><td class=n>6.0b</td><td class=n>2.5</td><td class=n>94.1</td><td class=n>100.0</td><td class=n>0.016</td><td class=n>304</td></tr>
+<tr><td></td><td class=n>8.0b</td><td class=n>2.9</td><td class=n>96.7</td><td class=n>100.0</td><td class=n>0.003</td><td class=n>276</td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/d1-Omni-2B-Water">d1 Omni 2B</a></td><td class=n>4.0b</td><td class=n>2.1</td><td class=n>82.2</td><td class=n>98.8</td><td class=n>0.064</td><td class=n>334</td></tr>
+<tr><td></td><td class=n>5.0b</td><td class=n>2.3</td><td class=n>87.3</td><td class=n>99.6</td><td class=n>0.031</td><td class=n>315</td></tr>
+<tr><td></td><td class=n>6.0b</td><td class=n>2.5</td><td class=n>92.3</td><td class=n>99.9</td><td class=n>0.013</td><td class=n>297</td></tr>
+<tr><td></td><td class=n>8.0b</td><td class=n>2.9</td><td class=n>96.5</td><td class=n>100.0</td><td class=n>0.002</td><td class=n>276</td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/Muse-Glimmer-1.5-30B-Water">Muse Glimmer 1.5 30B</a></td><td class=n>3.0b</td><td class=n>12.7</td><td class=n>88.4</td><td class=n>99.0</td><td class=n>0.093</td><td class=n>100*</td></tr>
+<tr><td></td><td class=n>3.9b</td><td class=n>15.6</td><td class=n>92.8</td><td class=n>99.8</td><td class=n>0.036</td><td class=n>100*</td></tr>
+<tr><td></td><td class=n>5.0b</td><td class=n>19.4</td><td class=n>94.5</td><td class=n>100.0</td><td class=n>0.016</td><td class=n></td></tr>
+<tr><td></td><td class=n>6.0b</td><td class=n>22.7</td><td class=n>97.1</td><td class=n>100.0</td><td class=n>0.007</td><td class=n></td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/Qwen4-35B-A3B-Water">Qwen4 35B A3B</a></td><td class=n>m1.5d4.0</td><td class=n>8.9</td><td class=n>71.0</td><td class=n>93.8</td><td class=n>0.502</td><td class=n>49</td></tr>
+<tr><td></td><td class=n>m2.0d4.0</td><td class=n>10.9</td><td class=n>77.1</td><td class=n>96.8</td><td class=n>0.293</td><td class=n>48</td></tr>
+<tr><td></td><td class=n>m3.0d4.0</td><td class=n>15.0</td><td class=n>82.7</td><td class=n>98.9</td><td class=n>0.158</td><td class=n>49</td></tr>
+<tr><td></td><td class=n>m4.0d4.0</td><td class=n>19.0</td><td class=n>85.1</td><td class=n>99.0</td><td class=n>0.113</td><td class=n>47</td></tr>
+<tr><td><a href="https://huggingface.co/OhRats/NemoChonk-Nano-95B-Water">NemoChonk Nano 95B</a></td><td class=n>m1.5d4.0</td><td class=n>27.2</td><td class=n>59.0</td><td class=n>81.8</td><td class=n>1.146</td><td class=n>104</td></tr>
+<tr><td></td><td class=n>m2.0d4.0</td><td class=n>32.9</td><td class=n>75.1</td><td class=n>94.8</td><td class=n>0.372</td><td class=n></td></tr>
+<tr><td></td><td class=n>m3.0d4.0</td><td class=n>44.1</td><td class=n>86.8</td><td class=n>99.3</td><td class=n>0.100</td><td class=n></td></tr>
+<tr><td></td><td class=n>m4.0d4.0</td><td class=n>55.4</td><td class=n>89.8</td><td class=n>99.8</td><td class=n>0.059</td><td class=n></td></tr>
 </tbody></table></div>
-            <p>An empty speed was not measured on the current kernels, or the model does not fit on that GPU. Muse Glimmer at 5.0b and 6.0b downloads 3.8 GB more than shown, for images and video. Qwen4 also reads a 42 GB table from disk.</p>
+            <p>An empty speed was not measured on the current kernels, or the model does not fit on that GPU. Muse Glimmer at 5.0b and 6.0b downloads 3.8 GB more than shown, for images and video. Qwen4 also reads a 42 GB table from disk. Muse Glimmer 3.0b and 3.9b speeds were measured before today's smaller 10.6 GB 3.0b pack replaced the 12.7 GB pack.</p>
+        </section>
+        <section>
+            <h2>Against Unsloth at matched size</h2>
+            <p>Published Muse Glimmer 1.5 30B Water 3.0b against Unsloth UD-IQ2_XXS on 2,046 held-out WikiText-2 predictions.</p>
+            <div class="scroll"><table>
+<thead><tr><th>Pack</th><th class=n>GB</th><th class=n>Top-1, %</th><th class=n>KL (lower is better)</th></tr></thead>
+<tbody>
+<tr><td>Water 3.0b</td><td class=n>10.64</td><td class=n>89.1</td><td class=n>0.0786</td></tr>
+<tr><td>Unsloth UD-IQ2_XXS</td><td class=n>10.74</td><td class=n>89.1</td><td class=n>0.0852</td></tr>
+</tbody></table></div>
         </section>
         <section>
             <h2>Apple M5 16 GB (Muse Glimmer 1.5 30B, 3.0b)</h2>
