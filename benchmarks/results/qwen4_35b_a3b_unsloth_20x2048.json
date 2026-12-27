@@ -361,6 +361,43 @@
     "best_strength_for_this_text": 0.87,
     "kl_there": 0.3063
    }
+  },
+  "m3.0d4.0": {
+   "fit": {
+    "strength": 0.97,
+    "before": 0.0924,
+    "after": 0.0909
+   },
+   "WikiText-2": {
+    "kl": 0.1168,
+    "without": 0.1189,
+    "se_of_change": 0.0003,
+    "pieces_better": 12,
+    "of": 12,
+    "median": 0.0526,
+    "best_strength_for_this_text": 0.96,
+    "kl_there": 0.1167
+   },
+   "code": {
+    "kl": 0.1166,
+    "without": 0.1192,
+    "se_of_change": 0.0007,
+    "pieces_better": 4,
+    "of": 4,
+    "median": 0.0012,
+    "best_strength_for_this_text": 0.9,
+    "kl_there": 0.1139
+   },
+   "documentation": {
+    "kl": 0.1541,
+    "without": 0.1569,
+    "se_of_change": 0.0005,
+    "pieces_better": 4,
+    "of": 4,
+    "median": 0.0067,
+    "best_strength_for_this_text": 0.92,
+    "kl_there": 0.1519
+   }
   }
  },
  "tuned_block_gain_push_2026-12-27": {
