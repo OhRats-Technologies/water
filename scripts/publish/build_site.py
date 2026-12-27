@@ -11,7 +11,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from site_charts import batch_svg, decode_bars_svg, family_kl_svg, fit_plate, metal_svg, pareto_svg, server_svg  # noqa: E402
+from site_charts import decode_bars_svg, family_kl_svg, fit_plate, metal_svg, pareto_svg  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "benchmarks" / "results"
@@ -153,31 +153,20 @@ STYLE = """
         .blog-action-btn:hover { border-color: var(--or-accent, #c95b2b); color: var(--or-accent, #c95b2b); }
         .blog-action-tag { font-family: var(--or-font-mono); font-size: 0.68rem; letter-spacing: 0.08em; color: var(--or-text-muted); }
 
-        .plate-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2.5rem; padding-top: 0.5rem; }
-
         .plate { border: 1px solid var(--or-border); background: var(--or-bg); color: var(--or-text); display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
-        .plate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem 0; font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text-muted); }
+        .plate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem 0; font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.02em; color: var(--or-text-muted); }
         .plate-body { padding: 0.85rem 1rem 0.5rem; min-width: 0; }
         .plate-foot { padding: 0.35rem 1.25rem 1rem; font-family: var(--or-font-mono); font-size: 0.74rem; line-height: 1.5; color: var(--or-text-muted); }
 
         .tab-bar { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; padding: 0 1.25rem; margin-top: 0.75rem; }
-        .tab-btn { border: 0; background: none; padding: 0.35rem 0; border-bottom: 2px solid transparent; font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--or-text-muted); cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+        .tab-btn { border: 0; background: none; padding: 0.35rem 0; border-bottom: 2px solid transparent; font-family: var(--or-font-mono); font-size: 0.74rem; letter-spacing: 0.01em; color: var(--or-text-muted); cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
         .tab-btn:hover { color: var(--or-text); }
         .tab-btn[aria-selected="true"] { color: var(--or-text); border-bottom-color: var(--or-accent); }
         .tab-panel[hidden] { display: none; }
 
-        .plate-grid-asym { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem; }
-
         .masthead { display: grid; gap: 0.65rem; padding-bottom: 0.25rem; }
         .masthead h1 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); letter-spacing: -0.04em; line-height: 1; }
         .masthead p { margin-top: 0.65rem; color: var(--or-text-muted); }
-        .jump-strip { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-family: var(--or-font-mono); font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--or-text-muted); }
-        .jump-strip a:hover, .inline-link:hover { color: var(--or-accent); border-color: var(--or-accent); }
-        .inline-link { border-bottom: 1px solid var(--or-border); font-family: var(--or-font-mono); font-size: 0.78rem; justify-self: start; }
-        .cmds { display: grid; gap: 0.65rem; }
-        .text-block { display: grid; gap: 0.85rem; }
-        .text-block h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); letter-spacing: -0.03em; }
-        .text-block p { color: var(--or-text-muted); }
 
         .chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
         .svg-grid { stroke: var(--or-grid); stroke-width: 1; stroke-dasharray: 2 3; }
@@ -206,13 +195,8 @@ STYLE = """
         td { border-bottom: 1px solid var(--or-grid); }
         .n { text-align: right; padding-left: 0.75rem; }
 
-        .method-cell { padding: 0.5rem 0; display: grid; gap: 0.45rem; align-content: start; }
-        .method-cell h3 { font-family: var(--or-font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text-muted); }
-        .method-cell p { font-size: 0.88rem; color: var(--or-text-muted); line-height: 1.55; }
-        .method-cell a { border-bottom: 1px solid var(--or-border); }
-
         @media (max-width: 1024px) {
-            .plate-grid-asym, .masthead, .plate-grid-3 { grid-template-columns: 1fr; }
+            .masthead { grid-template-columns: 1fr; }
         }
 """
 
@@ -230,12 +214,13 @@ def page(path: str, title: str, description: str, main: str) -> None:
     print(out.relative_to(ROOT))
 
 
-def plate(pid: str, title: str, right: str, body: str, foot: str) -> str:
+def plate(pid: str, title: str, right: str, body: str, foot: str = "") -> str:
+    foot_html = f'<footer class="plate-foot">{escape(foot)}</footer>' if foot else ""
     return (
         f'<article class="plate" id="{pid}">'
         f'<header class="plate-head"><span>{escape(title)}</span><span>{escape(right)}</span></header>'
         f'<div class="plate-body">{body}</div>'
-        f'<footer class="plate-foot">{escape(foot)}</footer>'
+        f'{foot_html}'
         f'</article>'
     )
 
@@ -252,8 +237,6 @@ def main() -> None:
     muse_fb = load("muse_glimmer_feedback_2x2048")
     muse_base = load("muse_glimmer_matched_baselines")
     muse_pub = muse_fb["packs"]["3.0b"]
-    batch_data = load("batch_and_short_prompts_l4")
-    engine_data = load("engine_families_a10g_l40s")
     mac = mac_speeds()
     mac_short = mac[0]
 
@@ -302,16 +285,16 @@ def main() -> None:
     for tid, _, full in tab_order:
         if tid == "muse":
             svg = pareto_svg(muse_fb, muse_base, compact=False)
-            note = "Text weights only, 2,046 held-out WikiText-2 tokens. 3.0b is published; 3.6b, 4.0b, and 4.5b are measured locally."
+            foot_html = '<footer class="plate-foot">Text weights only (2,046 tokens). 3.0b is published; 3.6b, 4.0b, and 4.5b are local eval packs.</footer>'
         else:
             fpts = rows_by_title[full]
             svg = family_kl_svg(full, fpts)
-            note = f"{escape(full)}: {len(fpts)} published packs, held-out WikiText-2 KL against the original."
+            foot_html = ""
         hidden = "" if tid == "muse" else " hidden"
-        tab_panels.append(f'<div class="tab-panel" role="tabpanel" data-panel="{tid}"{hidden}><div class="plate-body">{svg}</div><footer class="plate-foot">{note}</footer></div>')
+        tab_panels.append(f'<div class="tab-panel" role="tabpanel" data-panel="{tid}"{hidden}><div class="plate-body">{svg}</div>{foot_html}</div>')
     pareto_plate = (
         f'<article class="plate" id="pareto">'
-        f'<header class="plate-head"><span>KL vs Pack Size</span><span></span></header>'
+        f'<header class="plate-head"><span>KL vs Size</span><span>WikiText-2 held-out</span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
         f'{"".join(tab_panels)}'
         f'</article>'
@@ -321,50 +304,24 @@ def main() -> None:
         <div class="bench-main">
             <header class="masthead">
                 <h1 id="bench-title">Benchmarks</h1>
-                <p>Size, prediction error, and speed across 10 published model families, generated from raw JSON results.</p>
+                <p>KL, size, and speed for published Water packs.</p>
             </header>
 
             {pareto_plate}
 
-            {plate("speed", "Decode Speed", "RTX 3090",
-                   decode_bars_svg(rows),
-                   "Muse Glimmer uses DFlash-2 drafting (measured on the prior 12.7 GB 3.0b pack).")}
+            {plate("speed", "Decode Speed", "RTX 3090", decode_bars_svg(rows))}
 
-            {plate("batch", "Batch Scaling", "NVIDIA L4 24 GB",
-                   batch_svg(batch_data),
-                   "BatchGraph past=3000 stops at 8 requests for Muse. MiniCPM5 scales 1,013 vs 71 eager at 16 requests.")}
-
-            <div class="plate-grid-asym">
-                {plate("metal", "Apple M5 Context Scaling", "Muse 30B 3.0b, 16 GB",
-                       metal_svg(mac),
-                       "*Short prompts: 1,287 tokens (edit), 231 (write). Whiskers show 3-run range. Cold 261k prefill: 75 min (1,366 MiB swapped); reused: 0.66 to 1.18 s.")}
-                {plate("server", "8k Server Throughput", "A10G / L40S",
-                       server_svg(engine_data),
-                       "Qwen4 A10G run used zeros for the disk n-gram table. Muse includes DFlash-2 drafting.")}
-            </div>
+            {plate("metal", "Apple M5 Context Scaling", "Muse 30B 3.0b, 16 GB",
+                   metal_svg(mac),
+                   "Short: 1,287 tok (edit), 231 (write). Whiskers: 3-run range. Cold 261k prefill: 75 min (1.4 GB swapped); reuse: 0.7 to 1.2 s.")}
 
             <details class="raw-drawer" id="raw">
-                <summary><span>Raw Reference Table</span><span>10 families / {len(rows)} published packs</span></summary>
+                <summary><span>Raw Table</span><span>10 families / {len(rows)} packs</span></summary>
                 <div class="raw-drawer-body">
                     {quality(rows)}
-                    <p class="plate-foot" style="border-top:0; padding-inline:0;">* Speed measured with DFlash-2 drafting. Empty speed was not measured on current kernels or exceeds 24 GB VRAM. Qwen4 reads a 42 GB n-gram table from disk. Muse 5.0b/6.0b include 3.8 GB vision weights on download.</p>
+                    <p class="plate-foot" style="border-top:0; padding-inline:0;">WikiText-2 held-out KL vs BF16 (4,088 tokens up to 9B; 2,046 above). Not a downstream task score. * = DFlash-2 drafted.</p>
                 </div>
             </details>
-
-            <section class="plate-grid-3">
-                <div class="method-cell">
-                    <h3>Protocol</h3>
-                    <p>Held-out WikiText-2 predictions: 4,088 tokens for models up to 9B, 2,046 tokens for larger models, compared against the original model's logits.</p>
-                </div>
-                <div class="method-cell">
-                    <h3>Scope</h3>
-                    <p>KL, Top-1, and Top-5 measure distribution preservation against the original. They are not downstream task scores for coding or math.</p>
-                </div>
-                <div class="method-cell">
-                    <h3>Raw JSON</h3>
-                    <p>Every chart and table on this page is generated directly from <a href="{GITHUB}/tree/main/benchmarks/results">benchmarks/results on GitHub</a>.</p>
-                </div>
-            </section>
         </div>
 
         <aside class="blog-sidebar" aria-label="Benchmark navigation">
@@ -374,16 +331,13 @@ def main() -> None:
                 <ul class="blog-toc-list">
                     <li class="blog-toc-item"><a href="#pareto" class="is-active">KL vs Size</a></li>
                     <li class="blog-toc-item"><a href="#speed">Decode Speed</a></li>
-                    <li class="blog-toc-item"><a href="#batch">Batch Scaling</a></li>
                     <li class="blog-toc-item"><a href="#metal">Apple M5 Context</a></li>
-                    <li class="blog-toc-item"><a href="#server">8k Server</a></li>
                     <li class="blog-toc-item"><a href="#raw">Raw Table</a></li>
                 </ul>
             </nav>
             <div class="blog-sidebar-actions">
-                <a href="/" class="blog-action-btn"><span>Project Page</span><span class="blog-action-tag">SITE</span></a>
                 <a href="{GITHUB}/tree/main/benchmarks/results" class="blog-action-btn"><span>Raw JSON</span><span class="blog-action-tag">DATA</span></a>
-                <a href="{GITHUB}/blob/main/paper/main.pdf" class="blog-action-btn"><span>Paper (Preprint)</span><span class="blog-action-tag">PDF</span></a>
+                <a href="{GITHUB}/blob/main/paper/main.pdf" class="blog-action-btn"><span>Paper</span><span class="blog-action-tag">PDF</span></a>
                 <a href="{GITHUB}" class="blog-action-btn"><span>Code</span><span class="blog-action-tag">CODE</span></a>
                 <a href="https://huggingface.co/OhRats" class="blog-action-btn"><span>Models</span><span class="blog-action-tag">HF</span></a>
             </div>

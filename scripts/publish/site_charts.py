@@ -78,8 +78,8 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
         elems.append(f'<text x="{xx:.1f}" y="{h - mb + 18}" text-anchor="middle" class="svg-tick">{xtick}</text>')
     elems.append(f'<line x1="{ml}" y1="{h - mb}" x2="{w - mr}" y2="{h - mb}" class="svg-axis"/>')
     elems.append(f'<line x1="{ml}" y1="{mt}" x2="{ml}" y2="{h - mb}" class="svg-axis"/>')
-    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 10}" text-anchor="middle" class="svg-axis-label">TEXT WEIGHTS (GB), SMALLER IS LEFT</text>')
-    elems.append(f'<text x="16" y="{mt + ph / 2:.1f}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 {mt + ph / 2:.1f})">KL VS BF16 (NATS), LOWER IS BETTER</text>')
+    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 10}" text-anchor="middle" class="svg-axis-label">Text weights (GB)</text>')
+    elems.append(f'<text x="16" y="{mt + ph / 2:.1f}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 {mt + ph / 2:.1f})">KL vs BF16 (nats)</text>')
 
     # Unsloth GGUF frontier (UD-Q4_K_XL omitted as dominated by UD-IQ4_XS at the same size; NVFP4 plotted separately)
     uns_keys = ("UD-IQ2_XXS", "UD-Q2_K_XL", "UD-Q3_K_XL", "UD-IQ4_XS")
@@ -143,10 +143,12 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
     ly = mt + 14
     elems.append(
         f'<g>'
-        f'<circle cx="{lx - 132}" cy="{ly - 3}" r="4" fill="var(--or-accent)"/>'
-        f'<text x="{lx - 123}" y="{ly}" class="svg-tick">WATER</text>'
-        f'<rect x="{lx - 72}" y="{ly - 7}" width="7" height="7" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/>'
-        f'<text x="{lx - 61}" y="{ly}" class="svg-tick">UNSLOTH</text>'
+        f'<circle cx="{lx - 196}" cy="{ly - 3}" r="4" fill="var(--or-accent)"/>'
+        f'<text x="{lx - 187}" y="{ly}" class="svg-tick">Water</text>'
+        f'<rect x="{lx - 134}" y="{ly - 7}" width="7" height="7" fill="var(--or-bg)" stroke="var(--or-text-muted)" stroke-width="1.5"/>'
+        f'<text x="{lx - 123}" y="{ly}" class="svg-tick">Unsloth</text>'
+        f'<polygon points="{lx - 58:.1f},{ly - 8:.1f} {lx - 53:.1f},{ly - 3:.1f} {lx - 58:.1f},{ly + 2:.1f} {lx - 63:.1f},{ly - 3:.1f}" fill="var(--or-bg)" stroke="var(--or-text)" stroke-width="1.4"/>'
+        f'<text x="{lx - 48}" y="{ly}" class="svg-tick">NVFP4</text>'
         f'</g>'
     )
 
@@ -155,89 +157,50 @@ def pareto_svg(feedback: dict, baselines: dict, compact: bool = False) -> str:
 
 def decode_bars_svg(rows: List[dict]) -> str:
     by_key = {(r["title"], r["size"]): r for r in rows}
-    items = [
-        ("LFM3 Omni 2B (4.0b)", by_key[("LFM3 Omni 2B", "4.0b")]["speed"], "2.1 GB", False),
-        ("d1 Omni 2B (4.0b)", by_key[("d1 Omni 2B", "4.0b")]["speed"], "2.1 GB", False),
-        ("MiniCPM5 2B (4.0b)", by_key[("MiniCPM5 2B", "4.0b")]["speed"], "2.1 GB", False),
-        ("NemoChonk 95B (m1.5d4.0)", by_key[("NemoChonk Nano 95B", "m1.5d4.0")]["speed"], "27.2 GB, --cpu-embed", True),
-        ("Muse 30B (3.0b, DFlash-2)", by_key[("Muse Glimmer 1.5 30B", "3.0b")]["draft_speed"], "12.7 GB", True),
-        ("Qwen4 35B A3B (m1.5d4.0)", by_key[("Qwen4 35B A3B", "m1.5d4.0")]["speed"], "8.9 GB trunk", False),
+    groups = [
+        ("Dense (4.0b)", [
+            ("LFM3 Omni 2B", by_key[("LFM3 Omni 2B", "4.0b")]["speed"], "2.1 GB", False),
+            ("d1 Omni 2B", by_key[("d1 Omni 2B", "4.0b")]["speed"], "2.1 GB", False),
+            ("MiniCPM5 2B", by_key[("MiniCPM5 2B", "4.0b")]["speed"], "2.1 GB", False),
+        ]),
+        ("Large and MoE", [
+            ("Muse 30B (3.0b, DFlash-2)", by_key[("Muse Glimmer 1.5 30B", "3.0b")]["draft_speed"], "prior 12.7 GB pack", True),
+            ("NemoChonk 95B (m1.5d4.0)", by_key[("NemoChonk Nano 95B", "m1.5d4.0")]["speed"], "27.2 GB, --cpu-embed", True),
+            ("Qwen4 35B A3B (m1.5d4.0)", by_key[("Qwen4 35B A3B", "m1.5d4.0")]["speed"], "8.9 GB trunk", False),
+        ]),
     ]
-    w, h = 1160, 290
-    ml, mr, mt, mb = 212, 190, 20, 36
+    w, h = 1160, 326
+    ml, mr, mt, mb = 212, 200, 16, 36
     pw = w - ml - mr
     ymax = 360.0
-    row_h = (h - mt - mb) / len(items)
     elems = []
     for xt in (0, 100, 200, 300):
         xx = ml + (xt / ymax) * pw
         elems.append(f'<line x1="{xx:.1f}" y1="{mt}" x2="{xx:.1f}" y2="{h - mb}" class="svg-grid-soft"/>')
         elems.append(f'<text x="{xx:.1f}" y="{h - mb + 18}" text-anchor="middle" class="svg-tick">{xt}</text>')
-    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 4}" text-anchor="middle" class="svg-axis-label">TOK/S</text>')
-    for i, (label, val, note, accent) in enumerate(items):
-        yc = mt + (i + 0.5) * row_h
-        bh = min(20.0, row_h * 0.54)
-        bw = max(2.0, (val / ymax) * pw)
-        fill = "var(--or-accent)" if accent else "var(--or-text)"
-        elems.append(
-            f'<g><title>{escape(label)}: {val:.1f} tok/s ({escape(note)})</title>'
-            f'<text x="{ml - 12}" y="{yc + 4:.1f}" text-anchor="end" class="svg-pt">{escape(label)}</text>'
-            f'<rect x="{ml}" y="{yc - bh / 2:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="{fill}"/>'
-            f'<text x="{ml + bw + 8:.1f}" y="{yc + 4:.1f}" class="svg-tick">{val:.0f}  {escape(note)}</text></g>'
-        )
+    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 4}" text-anchor="middle" class="svg-axis-label">tok/s</text>')
+    y = mt + 14
+    for gname, items in groups:
+        elems.append(f'<text x="{ml}" y="{y:.1f}" class="svg-tick">{escape(gname)}</text>')
+        y += 22
+        for label, val, note, accent in items:
+            bh = 18.0
+            bw = max(2.0, (val / ymax) * pw)
+            fill = "var(--or-accent)" if accent else "var(--or-text)"
+            elems.append(
+                f'<g><title>{escape(label)}: {val:.1f} tok/s ({escape(note)})</title>'
+                f'<text x="{ml - 12}" y="{y + 4:.1f}" text-anchor="end" class="svg-pt">{escape(label)}</text>'
+                f'<rect x="{ml}" y="{y - bh / 2:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="{fill}"/>'
+                f'<text x="{ml + bw + 8:.1f}" y="{y + 4:.1f}" class="svg-tick">{val:.0f}  {escape(note)}</text></g>'
+            )
+            y += 38
+        y += 14
     return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="Measured RTX 3090 decode speed by model">{"".join(elems)}</svg>'
 
 
-def batch_svg(batch_data: dict) -> str:
-    reqs = [1, 2, 3, 4, 8, 16]
-    w, h = 1160, 320
-    panels = [
-        ("MiniCPM5 2B (4.0b)", "MiniCPM5-2B-Water/4.0b", 1100, (0, 250, 500, 750, 1000), 60, 595),
-        ("Muse Glimmer 1.5 30B (3.0b)", "Muse-Glimmer-1.5-30B-Water/3.0b", 280, (0, 70, 140, 210, 280), 645, 1132),
-    ]
-    mt, mb = 44, 52
-    elems = []
-    for title, key, ymax, yticks, xleft, xright in panels:
-        pw, ph = xright - xleft, h - mt - mb
-        px = lambda idx: xleft + (idx / (len(reqs) - 1)) * pw
-        py = lambda v: mt + (1.0 - v / ymax) * ph
-        elems.append(f'<text x="{xleft}" y="22" class="svg-axis-label">{escape(title.upper())}</text>')
-        for yt in yticks:
-            yy = py(yt)
-            elems.append(f'<line x1="{xleft}" y1="{yy:.1f}" x2="{xright}" y2="{yy:.1f}" class="svg-grid"/>')
-            elems.append(f'<text x="{xleft - 10}" y="{yy + 3.5:.1f}" text-anchor="end" class="svg-tick">{yt}</text>')
-        for idx, rq in enumerate(reqs):
-            xx = px(idx)
-            elems.append(f'<text x="{xx:.1f}" y="{h - mb + 18}" text-anchor="middle" class="svg-tick">{rq}</text>')
-        elems.append(f'<line x1="{xleft}" y1="{h - mb}" x2="{xright}" y2="{h - mb}" class="svg-axis"/>')
-        elems.append(f'<line x1="{xleft}" y1="{mt}" x2="{xleft}" y2="{h - mb}" class="svg-axis"/>')
-        elems.append(f'<text x="{xleft + pw / 2:.1f}" y="{h - 10}" text-anchor="middle" class="svg-axis-label">CONCURRENT REQUESTS</text>')
-
-        rows = batch_data["batch_step"][key]
-        lookup = {(r["past"], r["requests"]): r for r in rows}
-
-        def series(past: int, field: str, color: str, dash: str, area: bool, label: str):
-            pts = [(idx, rq, rq * 1000.0 / lookup[(past, rq)][field]) for idx, rq in enumerate(reqs) if (past, rq) in lookup]
-            d = " ".join(f'{"M" if i == 0 else "L"}{px(idx):.1f},{py(v):.1f}' for i, (idx, _, v) in enumerate(pts))
-            if area:
-                last_idx = pts[-1][0]
-                elems.append(f'<path d="{d} L{px(last_idx):.1f},{py(0):.1f} L{px(pts[0][0]):.1f},{py(0):.1f} Z" fill="{color}" fill-opacity="0.08"/>')
-            elems.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{2 if area else 1.4}"{f" stroke-dasharray={dash!r}" if dash else ""}/>')
-            for idx, rq, v in pts:
-                elems.append(f'<circle cx="{px(idx):.1f}" cy="{py(v):.1f}" r="3.2" fill="{color}"><title>{escape(title)} {label}, {rq} req: {v:.1f} tok/s</title></circle>')
-            lx, ly, lv = pts[-1]
-            elems.append(f'<text x="{px(lx) - 6:.1f}" y="{py(lv) - 9:.1f}" text-anchor="end" class="svg-tick">{escape(label)} {lv:.0f}</text>')
-
-        series(200, "graph_ms", "var(--or-accent)", "", True, "Graph 200")
-        series(3000, "graph_ms", "var(--or-text)", "4 3", False, "Graph 3k")
-        series(200, "eager_ms", "var(--or-text-muted)", "2 3", False, "Eager 200")
-
-    return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="Concurrent batch decode throughput on L4 24 GB for MiniCPM5 2B and Muse Glimmer 30B">{"".join(elems)}</svg>'
-
-
 def metal_svg(mac_rows: List[dict]) -> str:
-    w, h = 700, 360
-    ml, mr, mt, mb = 56, 26, 30, 82
+    w, h = 1160, 320
+    ml, mr, mt, mb = 72, 48, 30, 82
     pw, ph = w - ml - mr, h - mt - mb
     ymax = 64.0
     px = lambda i: ml + ((i + 0.5) / len(mac_rows)) * pw
@@ -250,7 +213,7 @@ def metal_svg(mac_rows: List[dict]) -> str:
         elems.append(f'<text x="{ml - 10}" y="{yy + 3.5:.1f}" text-anchor="end" class="svg-tick">{yt}</text>')
     elems.append(f'<line x1="{ml}" y1="{h - mb}" x2="{w - mr}" y2="{h - mb}" class="svg-axis"/>')
     elems.append(f'<line x1="{ml}" y1="{mt}" x2="{ml}" y2="{h - mb}" class="svg-axis"/>')
-    elems.append(f'<text x="16" y="{mt + ph / 2:.1f}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 {mt + ph / 2:.1f})">TOK/S (APPLE M5 16 GB)</text>')
+    elems.append(f'<text x="16" y="{mt + ph / 2:.1f}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 {mt + ph / 2:.1f})">tok/s</text>')
 
     def fmt_s(sec: float) -> str:
         return f"{sec / 60:.0f}m" if sec >= 120 else (f"{sec:.1f}s" if sec >= 1.0 else f"{sec:.2f}s")
@@ -266,8 +229,18 @@ def metal_svg(mac_rows: List[dict]) -> str:
             dy = -12 if series_key == "edit" else 18
             elems.append(f'<text x="{x:.1f}" y="{y + dy:.1f}" text-anchor="middle" class="svg-tick">{r[series_key]:.1f}</text>')
 
-    elems.append(f'<text x="{ml - 8}" y="{h - mb + 44}" text-anchor="end" class="svg-tick">COLD</text>')
-    elems.append(f'<text x="{ml - 8}" y="{h - mb + 62}" text-anchor="end" class="svg-tick">REUSE</text>')
+    lx, ly = w - mr - 12, mt + 14
+    elems.append(
+        f'<g>'
+        f'<circle cx="{lx - 96}" cy="{ly - 3}" r="3.5" fill="var(--or-accent)"/>'
+        f'<text x="{lx - 87}" y="{ly}" class="svg-tick">Edit</text>'
+        f'<circle cx="{lx - 42}" cy="{ly - 3}" r="3.5" fill="var(--or-text)"/>'
+        f'<text x="{lx - 33}" y="{ly}" class="svg-tick">Write</text>'
+        f'</g>'
+    )
+
+    elems.append(f'<text x="{ml - 10}" y="{h - mb + 44}" text-anchor="end" class="svg-tick">Cold</text>')
+    elems.append(f'<text x="{ml - 10}" y="{h - mb + 62}" text-anchor="end" class="svg-tick">Reuse</text>')
     for i, r in enumerate(mac_rows):
         x = px(i)
         elems.append(f'<text x="{x:.1f}" y="{h - mb + 20}" text-anchor="middle" class="svg-pt">{escape(r["label"])}</text>')
@@ -275,38 +248,6 @@ def metal_svg(mac_rows: List[dict]) -> str:
         elems.append(f'<text x="{x:.1f}" y="{h - mb + 62}" text-anchor="middle" class="svg-tick">{fmt_s(r["reused_s"])}</text>')
 
     return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="Muse Glimmer 30B edit and write decode speed across prompt lengths on Apple M5 16 GB">{"".join(elems)}</svg>'
-
-
-def server_svg(engine: dict) -> str:
-    items = [
-        ("Qwen3.5 0.8B (A10G)", engine["a10g"]["qwen3.5_0.8b_4.0b"]),
-        ("NemoChonk 95B (L40S)", engine["l40s"]["nemochonk_m1.5d4.0"]),
-        ("Qwen4 35B (A10G)", engine["a10g"]["qwen4_m1.5d4.0"]),
-        ("Muse 30B + draft (A10G)", engine["a10g"]["muse_3.0b_drafter"]),
-    ]
-    rows = []
-    for label, entries in items:
-        r = next(x for x in entries if x["tokens"] == 8000)
-        rows.append((label, sum(r["prompt_tok_s"]) / len(r["prompt_tok_s"]), sum(r["decode_tok_s"]) / len(r["decode_tok_s"])))
-
-    w, h = 540, 360
-    ml, mr = 160, 62
-    pw = w - ml - mr
-    elems = []
-    for title, col_idx, ymax, ytop, accent in (("PREFILL AT 8K (TOK/S)", 1, 20000.0, 26, False), ("DECODE AT 8K (TOK/S)", 2, 330.0, 196, True)):
-        elems.append(f'<text x="{ml}" y="{ytop}" class="svg-axis-label">{title}</text>')
-        for i, row in enumerate(rows):
-            label, val = row[0], row[col_idx]
-            yc = ytop + 28 + i * 31
-            bw = max(2.0, (val / ymax) * pw)
-            fill = "var(--or-accent)" if accent else "var(--or-text)"
-            elems.append(
-                f'<g><title>{escape(label)}: {val:,.0f} tok/s</title>'
-                f'<text x="{ml - 10}" y="{yc + 4}" text-anchor="end" class="svg-pt">{escape(label)}</text>'
-                f'<rect x="{ml}" y="{yc - 9}" width="{bw:.1f}" height="18" fill="{fill}"/>'
-                f'<text x="{ml + bw + 6:.1f}" y="{yc + 4}" class="svg-tick">{val:,.0f}</text></g>'
-            )
-    return f'<svg class="chart-svg" viewBox="0 0 {w} {h}" role="img" aria-label="8k-context server prefill and decode throughput on A10G and L40S">{"".join(elems)}</svg>'
 
 
 def family_kl_svg(title: str, pts: List[dict]) -> str:
@@ -342,8 +283,8 @@ def family_kl_svg(title: str, pts: List[dict]) -> str:
         elems.append(f'<text x="{xx:.1f}" y="{h - mb + 18}" text-anchor="middle" class="svg-tick">{xt:.1f}</text>')
     elems.append(f'<line x1="{ml}" y1="{h - mb}" x2="{w - mr}" y2="{h - mb}" class="svg-axis"/>')
     elems.append(f'<line x1="{ml}" y1="{mt}" x2="{ml}" y2="{h - mb}" class="svg-axis"/>')
-    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 10}" text-anchor="middle" class="svg-axis-label">PACK SIZE (GB), SMALLER IS LEFT</text>')
-    elems.append(f'<text x="16" y="{mt + ph / 2:.1f}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 {mt + ph / 2:.1f})">KL VS ORIGINAL (NATS), LOWER IS BETTER</text>')
+    elems.append(f'<text x="{ml + pw / 2:.1f}" y="{h - 10}" text-anchor="middle" class="svg-axis-label">Size (GB)</text>')
+    elems.append(f'<text x="16" y="{mt + ph / 2:.1f}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 16 {mt + ph / 2:.1f})">KL vs BF16 (nats)</text>')
 
     path = " ".join(f'{"M" if i == 0 else "L"}{px(r["gb"]):.1f},{py(r["kl"]):.1f}' for i, r in enumerate(ordered))
     elems.append(f'<path d="{path}" fill="none" stroke="var(--or-accent)" stroke-width="2"/>')
