@@ -342,8 +342,7 @@ def main() -> None:
         f'<article class="plate" id="pareto">'
         f'<header class="plate-head">'
         f'<span class="plate-title-row"><span>KL vs Size</span>'
-        f'{info_tip("kl", "KL vs Size", ["Held-out WikiText-2 KL against BF16."])}</span>'
-        f'<span>WikiText-2 held-out</span></header>'
+        f'{info_tip("kl", "KL vs Size", ["Held-out WikiText-2 KL against BF16."])}</span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Model families">{tab_buttons}</div>'
         f'{"".join(tab_panels)}'
         f'</article>'
@@ -353,8 +352,7 @@ def main() -> None:
         f'<article class="plate" id="speed">'
         f'<header class="plate-head">'
         f'<span class="plate-title-row"><span>Decode Speed</span>'
-        f'{info_tip("speed", "Decode Speed", ["* Embeddings in system RAM.", "† Speculative drafting.", "Apple M5: Muse 30B (3.0b) in-memory runs."])}</span>'
-        f'<span>Tokens/sec</span></header>'
+        f'{info_tip("speed", "Decode Speed", ["* Embeddings in system RAM.", "† Speculative drafting.", "Apple M5: Muse 30B (3.0b) in-memory runs."])}</span></header>'
         f'<div class="tab-bar" role="tablist" aria-label="Hardware">'
         f'<button type="button" role="tab" class="tab-btn" data-tab="rtx3090" aria-selected="true">RTX 3090</button>'
         f'<button type="button" role="tab" class="tab-btn" data-tab="m5" aria-selected="false">Apple M5 16 GB</button>'
@@ -368,7 +366,7 @@ def main() -> None:
         <div class="bench-main">
             <header class="masthead">
                 <h1 id="bench-title">Benchmarks</h1>
-                <p>KL, size, and speed for published Water packs.</p>
+                <p>KL, size, and speed for published Water quants.</p>
             </header>
 
             {pareto_plate}
@@ -376,7 +374,7 @@ def main() -> None:
             {speed_plate}
 
             <details class="raw-drawer" id="raw">
-                <summary><span>Raw Table</span><span>10 families / {len(rows)} packs</span></summary>
+                <summary><span>Raw Table</span><span>10 families / {len(rows)} quants</span></summary>
                 <div class="raw-drawer-body">
                     {quality(rows)}
                     <p class="drawer-note">WikiText-2 held-out KL vs BF16 (4,088 tokens up to 9B; 2,046 above). Not a downstream task score. * = DFlash-2 drafted.</p>
@@ -445,7 +443,7 @@ def main() -> None:
             }});
         }})();
     </script>"""
-    page("benchmarks", "Benchmarks | Water", "KL, size, and speed for published Water packs.", bench, BENCH_STYLE)
+    page("benchmarks", "Benchmarks | Water", "KL, size, and speed for published Water quants.", bench, BENCH_STYLE)
 
 
 if __name__ == "__main__":
