@@ -524,6 +524,68 @@
      0.216
     ]
    }
+  },
+  "m3.0d4.0_tuned": {
+   "gb": 14.199,
+   "note": "16 steps, batch 16, lr 0.006 cosine decay on synthetic chat text (good_text.json only).",
+   "fit": {
+    "strength": 1.01,
+    "before": 0.0891,
+    "after": 0.0891
+   },
+   "WikiText-2": {
+    "kl": 0.1123,
+    "kl_standard_error": 0.0049,
+    "top1": 85.26,
+    "median": 0.0521,
+    "kl_soft": 0.1126,
+    "best_strength_for_this_text": 1.0,
+    "kl_there": 0.1123,
+    "pieces": [
+     0.103,
+     0.106,
+     0.098,
+     0.087,
+     0.102,
+     0.118,
+     0.112,
+     0.11,
+     0.128,
+     0.152,
+     0.105,
+     0.125
+    ]
+   },
+   "code": {
+    "kl": 0.1095,
+    "kl_standard_error": 0.0302,
+    "top1": 93.16,
+    "median": 0.0016,
+    "kl_soft": 0.1099,
+    "best_strength_for_this_text": 0.96,
+    "kl_there": 0.1089,
+    "pieces": [
+     0.052,
+     0.064,
+     0.169,
+     0.153
+    ]
+   },
+   "documentation": {
+    "kl": 0.1487,
+    "kl_standard_error": 0.0149,
+    "top1": 91.01,
+    "median": 0.0085,
+    "kl_soft": 0.149,
+    "best_strength_for_this_text": 0.98,
+    "kl_there": 0.1484,
+    "pieces": [
+     0.139,
+     0.183,
+     0.16,
+     0.113
+    ]
+   }
   }
  }
 }
