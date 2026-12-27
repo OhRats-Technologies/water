@@ -213,6 +213,9 @@ def viterbi_encode_2d_ps_feedback(
     `D_in`: `(16, 2, 2)` SPD 2x2 Schur-complement pivots.
     Returns `(branches, decoded_pairs)` with shapes `(B, 32)` int32 and `(B, 2, 16, 2)` float32.
     """
+    if base_tgt.is_cuda and n_states <= 32:
+        from water.codecs.trellis2d.ps_viterbi_cuda import viterbi_encode_2d_ps_feedback_cuda
+        return viterbi_encode_2d_ps_feedback_cuda(base_tgt, wp_blk, M_in, D_in, cb, n_states, n_branches)
     B = base_tgt.shape[0]
     dev = base_tgt.device
     cb_sb = cb.reshape(n_states, n_branches, 2)
