@@ -70,7 +70,7 @@ Mixture-of-experts models name two rates: `m1.5d4.0` stores experts at 1.5 bits 
 | [Qwen3.5 0.8B](https://huggingface.co/OhRats/Qwen3.5-0.8B-Water), [2B](https://huggingface.co/OhRats/Qwen3.5-2B-Water), [4B](https://huggingface.co/OhRats/Qwen3.5-4B-Water), [9B](https://huggingface.co/OhRats/Qwen3.5-9B-Water) | text, images | `4.0b` to `8.0b`, 9B from `3.0b` |
 | [MiniCPM5 2B](https://huggingface.co/OhRats/MiniCPM5-2B-Water) | text | `4.0b` to `8.0b` |
 | [LFM3 Omni 2B](https://huggingface.co/OhRats/LFM3-Omni-2B-Water), [d1 Omni 2B](https://huggingface.co/OhRats/d1-Omni-2B-Water) | text | `4.0b` to `8.0b` |
-| [Muse Glimmer 1.5 30B](https://huggingface.co/OhRats/Muse-Glimmer-1.5-30B-Water) | text, images, video | `3.0b` to `6.0b` |
+| [Muse Glimmer 1.5 30B](https://huggingface.co/OhRats/Muse-Glimmer-1.5-30B-Water) | text, images, video | `2.5b` to `4.5b` |
 | [Qwen4 35B A3B](https://huggingface.co/OhRats/Qwen4-35B-A3B-Water) | text, images | `m1.5d4.0` to `m4.0d4.0` |
 | [NemoChonk Nano 95B](https://huggingface.co/OhRats/NemoChonk-Nano-95B-Water) | text | `m1.5d4.0` to `m4.0d4.0` |
 
