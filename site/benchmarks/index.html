@@ -54,11 +54,14 @@
         @media (min-width: 1024px) { .bench-shell { grid-template-columns: minmax(0, 1fr) 230px; } }
 
         .blog-sidebar { display: block; }
-        .blog-toc { display: none; }
+        .blog-sidebar-title, .blog-toc { display: none; }
         @media (min-width: 1024px) {
             .blog-sidebar { position: sticky; top: 6.5rem; align-self: start; }
-            .blog-toc { display: block; }
+            .blog-sidebar-title, .blog-toc { display: block; }
         }
+        .blog-sidebar-title { display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; text-align: left; font-family: inherit; font-size: 0.92rem; font-weight: 500; line-height: 1.38; letter-spacing: -0.015em; color: var(--or-text); cursor: pointer; overflow: hidden; max-height: 0; opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity 0.28s ease, transform 0.28s ease, max-height 0.32s ease, margin-bottom 0.32s ease, color 0.15s ease; }
+        .blog-sidebar-title.is-visible { max-height: 6.5rem; margin-bottom: 1.4rem; opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .blog-sidebar-title:hover { color: var(--or-accent, #c95b2b); }
         .blog-toc-label { font-family: var(--or-font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--or-text-muted); margin-bottom: 0.75rem; }
         .blog-toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
         .blog-toc-item a { display: block; font-size: 0.84rem; line-height: 1.4; color: var(--or-text-muted); text-decoration: none; transition: color 0.15s ease; }
@@ -188,7 +191,7 @@
     <main class="bench-shell">
         <div class="bench-main">
             <header class="masthead">
-                <h1>Benchmarks</h1>
+                <h1 id="bench-title">Benchmarks</h1>
                 <p>Size, prediction error, and speed across 10 published model families, generated from raw JSON results.</p>
             </header>
 
@@ -275,6 +278,7 @@
         </div>
 
         <aside class="blog-sidebar" aria-label="Benchmark navigation">
+            <button type="button" class="blog-sidebar-title" id="bench-sidebar-title" aria-label="Back to top">Benchmarks</button>
             <nav class="blog-toc">
                 <div class="blog-toc-label">On this page</div>
                 <ul class="blog-toc-list">
@@ -299,6 +303,18 @@
     <script>
         (function () {
             if (!("IntersectionObserver" in window)) return;
+            var titleEl = document.getElementById("bench-title");
+            var sideTitle = document.getElementById("bench-sidebar-title");
+            if (titleEl && sideTitle) {
+                sideTitle.addEventListener("click", function () {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                });
+                new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        sideTitle.classList.toggle("is-visible", !entry.isIntersecting);
+                    });
+                }, { rootMargin: "-72px 0px 0px 0px", threshold: 0 }).observe(titleEl);
+            }
             var links = Array.from(document.querySelectorAll(".blog-toc-item a"));
             var map = {};
             links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
