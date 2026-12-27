@@ -130,7 +130,25 @@ STYLE = """
         @media (max-width: 1024px) { .fit-plate { justify-self: stretch; max-width: none; } }
 
         .shell-band, .bench-shell { width: 100%; max-width: 1400px; margin: 0 auto; padding: 3rem 1.5rem 4rem; }
-        .bench-shell { display: grid; gap: 1.75rem; }
+        .bench-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; align-items: start; }
+        .bench-main { display: grid; gap: 1.75rem; min-width: 0; }
+        .bench-main .plate, .bench-main .raw-drawer { scroll-margin-top: 5.5rem; }
+        @media (min-width: 1024px) { .bench-shell { grid-template-columns: minmax(0, 1fr) 230px; } }
+
+        .blog-sidebar { display: block; }
+        .blog-toc { display: none; }
+        @media (min-width: 1024px) {
+            .blog-sidebar { position: sticky; top: 6.5rem; align-self: start; }
+            .blog-toc { display: block; }
+        }
+        .blog-toc-label { font-family: var(--or-font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--or-text-muted); margin-bottom: 0.75rem; }
+        .blog-toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+        .blog-toc-item a { display: block; font-size: 0.84rem; line-height: 1.4; color: var(--or-text-muted); text-decoration: none; transition: color 0.15s ease; }
+        .blog-toc-item a:hover, .blog-toc-item a.is-active { color: var(--or-accent, #c95b2b); }
+        .blog-sidebar-actions { margin-top: 2rem; display: flex; flex-direction: column; gap: 0.55rem; }
+        .blog-action-btn { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 0.85rem; border: 1px solid var(--or-border); background-color: var(--or-surface); color: var(--or-text); text-decoration: none; font-size: 0.84rem; font-weight: 500; transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease; }
+        .blog-action-btn:hover { border-color: var(--or-accent, #c95b2b); color: var(--or-accent, #c95b2b); }
+        .blog-action-tag { font-family: var(--or-font-mono); font-size: 0.68rem; letter-spacing: 0.08em; color: var(--or-text-muted); }
 
         .plate-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2.5rem; padding-top: 0.5rem; }
 
@@ -141,7 +159,7 @@ STYLE = """
 
         .plate-grid-asym { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem; }
 
-        .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: end; padding-bottom: 0.5rem; }
+        .masthead { display: grid; gap: 0.65rem; padding-bottom: 0.25rem; }
         .masthead h1 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); letter-spacing: -0.04em; line-height: 1; }
         .masthead p { max-width: 62ch; margin-top: 0.65rem; color: var(--or-text-muted); }
         .jump-strip { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-family: var(--or-font-mono); font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--or-text-muted); }
@@ -253,71 +271,104 @@ def main() -> None:
          "Compress language models to fit your memory and run them fast locally.", home)
 
     bench = f"""<main class="bench-shell">
-        <header class="masthead">
-            <div>
+        <div class="bench-main">
+            <header class="masthead">
                 <h1>Benchmarks</h1>
                 <p>Size, prediction error, and speed across 10 published model families, generated from raw JSON results.</p>
+            </header>
+
+            {plate("pareto", "Muse Glimmer 30B Pareto Frontier", "KL vs Text GB, 2,046 tokens",
+                   pareto_svg(muse_fb, muse_base, compact=False),
+                   "Solid dot is published 3.0b; hollow dots (3.6b, 4.0b, 4.5b) are measured feedback packs. Sizes exclude vision weights. Lower KL is better.")}
+
+            <div class="plate-grid-asym">
+                {plate("speed", "Decode Speed vs Pack Size", "RTX 3090, Log GB",
+                       speed_vs_size_svg(rows),
+                       "Lollipops link bare decode to DFlash-2 drafted speed. NemoChonk 95B runs via --cpu-embed (20.6 GB GPU weights / 27.2 GB disk). Muse 30B speeds were measured on the prior 12.66 GB 3.0b pack.")}
+                {plate("ratio", "Speedup vs Original BF16", "4.0b, RTX 3090",
+                       ratio_svg(rows),
+                       "Memory-bound models (4B, 9B) accelerate up to 2.46x. Compute-bound 0.8B pays dequant overhead (0.81x).")}
             </div>
-            <nav class="jump-strip" aria-label="Benchmark sections">
-                <a href="#pareto">01 Pareto</a>
-                <a href="#speed">02 Speed</a>
-                <a href="#batch">03 Batch</a>
-                <a href="#metal">04 Metal</a>
-                <a href="#ratio">05 Ratio</a>
-                <a href="#server">06 Server</a>
-                <a href="#raw">07 Raw</a>
+
+            {plate("batch", "Concurrent Batch Scaling", "NVIDIA L4 24 GB",
+                   batch_svg(batch_data),
+                   "Twin scales avoid distorting Muse Glimmer against MiniCPM5. BatchGraph past=3000 stops at 8 requests for Muse (16 not measured). MiniCPM5 scales 1,013 vs 71 tok/s eager (14.3x) at 16 requests.")}
+
+            <div class="plate-grid-asym">
+                {plate("metal", "Apple M5 16 GB Context Scaling", "Muse 30B 3.0b, 3-run median + range",
+                       metal_svg(mac),
+                       "*Short prompts: 1,287 tokens (edit) and 231 tokens (write). Whiskers show min to max of 3 runs. Cold 261k prefill (75 min) swapped 1,366 MiB on run 0; reused prompt hits 0.66 to 1.18 s.")}
+                {plate("server", "8k-Context Server Throughput", "A10G / L40S, mean of 2 runs",
+                       server_svg(engine_data),
+                       "Qwen4 35B A3B A10G run used zeros in place of the disk n-gram table (same work per token). Muse 30B includes DFlash-2 drafting.")}
+            </div>
+
+            <details class="raw-drawer" id="raw">
+                <summary><span>Raw Reference Table</span><span>10 families / {len(rows)} published packs</span></summary>
+                <div class="raw-drawer-body">
+                    {quality(rows)}
+                    <p class="plate-foot" style="border-top:0; padding-inline:0;">* Speed measured with DFlash-2 drafting. Empty speed was not measured on current kernels or exceeds 24 GB VRAM. Qwen4 reads a 42 GB n-gram table from disk. Muse 5.0b/6.0b include 3.8 GB vision weights on download.</p>
+                </div>
+            </details>
+
+            <section class="plate-grid-3">
+                <div class="method-cell">
+                    <h3>Protocol</h3>
+                    <p>Held-out WikiText-2 predictions: 4,088 tokens for models up to 9B, 2,046 tokens for larger models, compared against the original model's logits.</p>
+                </div>
+                <div class="method-cell">
+                    <h3>Scope</h3>
+                    <p>KL, Top-1, and Top-5 measure distribution preservation against the original. They are not downstream task scores for coding or math.</p>
+                </div>
+                <div class="method-cell">
+                    <h3>Raw JSON</h3>
+                    <p>Every chart and table on this page is generated directly from <a href="{GITHUB}/tree/main/benchmarks/results">benchmarks/results on GitHub</a>.</p>
+                </div>
+            </section>
+        </div>
+
+        <aside class="blog-sidebar" aria-label="Benchmark navigation">
+            <nav class="blog-toc">
+                <div class="blog-toc-label">On this page</div>
+                <ul class="blog-toc-list">
+                    <li class="blog-toc-item"><a href="#pareto" class="is-active">Pareto Frontier</a></li>
+                    <li class="blog-toc-item"><a href="#speed">Decode Speed vs Size</a></li>
+                    <li class="blog-toc-item"><a href="#ratio">Speedup vs BF16</a></li>
+                    <li class="blog-toc-item"><a href="#batch">Batch Scaling</a></li>
+                    <li class="blog-toc-item"><a href="#metal">Apple M5 Context</a></li>
+                    <li class="blog-toc-item"><a href="#server">8k Server Throughput</a></li>
+                    <li class="blog-toc-item"><a href="#raw">Raw Reference Table</a></li>
+                </ul>
             </nav>
-        </header>
-
-        {plate("pareto", "01 / Muse Glimmer 30B Pareto Frontier", "KL vs Text GB, 2,046 tokens",
-               pareto_svg(muse_fb, muse_base, compact=False),
-               "Solid dot is published 3.0b; hollow dots (3.6b, 4.0b, 4.5b) are measured feedback packs. Sizes exclude vision weights. Lower KL is better.")}
-
-        <div class="plate-grid-asym">
-            {plate("speed", "02 / Decode Speed vs Pack Size", "RTX 3090, Log GB",
-                   speed_vs_size_svg(rows),
-                   "Lollipops link bare decode to DFlash-2 drafted speed. NemoChonk 95B runs via --cpu-embed (20.6 GB GPU weights / 27.2 GB disk). Muse 30B speeds were measured on the prior 12.66 GB 3.0b pack.")}
-            {plate("ratio", "05 / Speedup vs Original BF16", "4.0b, RTX 3090",
-                   ratio_svg(rows),
-                   "Memory-bound models (4B, 9B) accelerate up to 2.46x. Compute-bound 0.8B pays dequant overhead (0.81x).")}
-        </div>
-
-        {plate("batch", "03 / Concurrent Batch Scaling", "NVIDIA L4 24 GB",
-               batch_svg(batch_data),
-               "Twin scales avoid distorting Muse Glimmer against MiniCPM5. BatchGraph past=3000 stops at 8 requests for Muse (16 not measured). MiniCPM5 scales 1,013 vs 71 tok/s eager (14.3x) at 16 requests.")}
-
-        <div class="plate-grid-asym">
-            {plate("metal", "04 / Apple M5 16 GB Context Scaling", "Muse 30B 3.0b, 3-run median + range",
-                   metal_svg(mac),
-                   "*Short prompts: 1,287 tokens (edit) and 231 tokens (write). Whiskers show min to max of 3 runs. Cold 261k prefill (75 min) swapped 1,366 MiB on run 0; reused prompt hits 0.66 to 1.18 s.")}
-            {plate("server", "06 / 8k-Context Server Throughput", "A10G / L40S, mean of 2 runs",
-                   server_svg(engine_data),
-                   "Qwen4 35B A3B A10G run used zeros in place of the disk n-gram table (same work per token). Muse 30B includes DFlash-2 drafting.")}
-        </div>
-
-        <details class="raw-drawer" id="raw">
-            <summary><span>07 / Raw Reference Table</span><span>10 families / {len(rows)} published packs</span></summary>
-            <div class="raw-drawer-body">
-                {quality(rows)}
-                <p class="plate-foot" style="border-top:0; padding-inline:0;">* Speed measured with DFlash-2 drafting. Empty speed was not measured on current kernels or exceeds 24 GB VRAM. Qwen4 reads a 42 GB n-gram table from disk. Muse 5.0b/6.0b include 3.8 GB vision weights on download.</p>
+            <div class="blog-sidebar-actions">
+                <a href="/" class="blog-action-btn"><span>Project Page</span><span class="blog-action-tag">SITE</span></a>
+                <a href="{GITHUB}/tree/main/benchmarks/results" class="blog-action-btn"><span>Raw JSON</span><span class="blog-action-tag">DATA</span></a>
+                <a href="{GITHUB}/blob/main/paper/main.pdf" class="blog-action-btn"><span>Paper (Preprint)</span><span class="blog-action-tag">PDF</span></a>
+                <a href="{GITHUB}" class="blog-action-btn"><span>Code</span><span class="blog-action-tag">CODE</span></a>
+                <a href="https://huggingface.co/OhRats" class="blog-action-btn"><span>Models</span><span class="blog-action-tag">HF</span></a>
             </div>
-        </details>
-
-        <section class="plate-grid-3">
-            <div class="method-cell">
-                <h3>Protocol</h3>
-                <p>Held-out WikiText-2 predictions: 4,088 tokens for models up to 9B, 2,046 tokens for larger models, compared against the original model's logits.</p>
-            </div>
-            <div class="method-cell">
-                <h3>Scope</h3>
-                <p>KL, Top-1, and Top-5 measure distribution preservation against the original. They are not downstream task scores for coding or math.</p>
-            </div>
-            <div class="method-cell">
-                <h3>Raw JSON</h3>
-                <p>Every plate and table on this page is generated directly from <a href="{GITHUB}/tree/main/benchmarks/results">benchmarks/results on GitHub</a>.</p>
-            </div>
-        </section>
-    </main>"""
+        </aside>
+    </main>
+    <script>
+        (function () {{
+            if (!("IntersectionObserver" in window)) return;
+            var links = Array.from(document.querySelectorAll(".blog-toc-item a"));
+            var map = {{}};
+            links.forEach(function (a) {{ map[a.getAttribute("href").slice(1)] = a; }});
+            var obs = new IntersectionObserver(function (entries) {{
+                entries.forEach(function (entry) {{
+                    if (entry.isIntersecting && map[entry.target.id]) {{
+                        links.forEach(function (a) {{ a.classList.remove("is-active"); }});
+                        map[entry.target.id].classList.add("is-active");
+                    }}
+                }});
+            }}, {{ rootMargin: "-15% 0px -68% 0px", threshold: 0 }});
+            Object.keys(map).forEach(function (id) {{
+                var el = document.getElementById(id);
+                if (el) obs.observe(el);
+            }});
+        }})();
+    </script>"""
     page("benchmarks", "Benchmarks | Water", "Interactive benchmark plates for every published Water model.", bench)
 
 
