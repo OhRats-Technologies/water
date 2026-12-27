@@ -110,11 +110,18 @@ def quality(rows: list) -> str:
     return table(["Model", "Size", "GB", "Top-1, %", "Top-5, %", "KL", "Tokens/s"], out)
 
 
-STYLE = """
+COMMON_STYLE = """
         .hf-link { width: 1.5rem; height: 1.5rem; color: var(--or-text-muted); display: inline-grid; place-items: center; transition: color var(--or-theme-transition); }
         .hf-link svg { width: 1.15rem; height: 1.15rem; display: block; }
         .hf-link:hover { color: var(--or-text); }
 
+        .chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .svg-tick { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text-muted); font-variant-numeric: tabular-nums; }
+        .svg-val { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text); }
+        .svg-val-muted { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text-muted); }
+"""
+
+HOME_STYLE = COMMON_STYLE + """
         .download-button { min-height: 52px; padding: 0 1.5rem; font-weight: 600; width: 100%; }
         .install-row { min-width: 0; margin-top: 2rem; display: grid; gap: 0.75rem; }
         .or-copy-field { width: 100%; }
@@ -128,9 +135,10 @@ STYLE = """
         .fit-stat strong { font-family: var(--or-font-mono); font-size: 1.05rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
         .fit-stat span { font-family: var(--or-font-mono); font-size: 0.72rem; color: var(--or-text-muted); }
         @media (max-width: 1024px) { .fit-plate { justify-self: stretch; max-width: none; } }
+"""
 
-        .shell-band, .bench-shell { width: 100%; max-width: 1400px; margin: 0 auto; padding: 3rem 1.5rem 4rem; }
-        .bench-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; align-items: start; }
+BENCH_STYLE = COMMON_STYLE + """
+        .bench-shell { width: 100%; max-width: 1400px; margin: 0 auto; padding: 3rem 1.5rem 4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; align-items: start; }
         .bench-main { display: grid; gap: 1.75rem; min-width: 0; }
         .bench-main .plate, .bench-main .raw-drawer { scroll-margin-top: 5.5rem; }
         @media (min-width: 1024px) { .bench-shell { grid-template-columns: minmax(0, 1fr) 230px; } }
@@ -168,18 +176,14 @@ STYLE = """
         .masthead h1 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); letter-spacing: -0.04em; line-height: 1; }
         .masthead p { margin-top: 0.65rem; color: var(--or-text-muted); }
 
-        .chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
         .svg-grid { stroke: var(--or-grid); stroke-width: 1; stroke-dasharray: 2 3; }
         .svg-grid-soft { stroke: var(--or-grid); stroke-width: 1; opacity: 0.5; }
         .svg-axis { stroke: var(--or-text-muted); stroke-width: 1; }
         .svg-line-muted { stroke: var(--or-text-muted); stroke-width: 1.2; opacity: 0.7; }
-        .svg-tick { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text-muted); font-variant-numeric: tabular-nums; }
         .svg-axis-label { font-family: var(--or-font-mono); font-size: 10px; letter-spacing: 0.08em; fill: var(--or-text-muted); }
         .svg-pt { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text); }
         .svg-pt-muted { font-family: var(--or-font-mono); font-size: 10px; fill: var(--or-text-muted); }
         .svg-pt-accent { font-family: var(--or-font-mono); font-size: 10.5px; font-weight: 700; fill: var(--or-accent); }
-        .svg-val { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text); }
-        .svg-val-muted { font-family: var(--or-font-mono); font-size: 11px; font-weight: 700; fill: var(--or-text-muted); }
 
         .raw-drawer { border: 1px solid var(--or-border); background: var(--or-bg); }
         .raw-drawer summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; font-family: var(--or-font-mono); font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--or-text); }
@@ -201,12 +205,12 @@ STYLE = """
 """
 
 
-def page(path: str, title: str, description: str, main: str) -> None:
+def page(path: str, title: str, description: str, main: str, style: str) -> None:
     shell = (Path(__file__).parent / "site_shell.html").read_text(encoding="utf-8")
     if path == "benchmarks":
         shell = shell.replace('class="menu-item" href="/benchmarks/"', 'class="menu-item nav-highlight" href="/benchmarks/" aria-current="page"', 1)
     url = f"https://water.ohrats.party/{path}"
-    for key, value in {"TITLE": title, "DESCRIPTION": description, "URL": url, "STYLE": STYLE, "MAIN": main}.items():
+    for key, value in {"TITLE": title, "DESCRIPTION": description, "URL": url, "STYLE": style, "MAIN": main}.items():
         shell = shell.replace("{{" + key + "}}", value)
     out = SITE / path / "index.html"
     out.parent.mkdir(exist_ok=True)
@@ -259,8 +263,8 @@ def main() -> None:
             </div>
         </section>
     </main>"""
-    page("", "Water: big models on your machine",
-         "Compress language models to fit your memory and run them fast locally.", home)
+    page("", "Water | Big models on your machine",
+         "Compress language models to fit your memory and run them fast locally.", home, HOME_STYLE)
 
     tab_order = [
         ("muse", "Muse 30B", "Muse Glimmer 1.5 30B"),
@@ -384,7 +388,7 @@ def main() -> None:
             }});
         }})();
     </script>"""
-    page("benchmarks", "Benchmarks | Water", "Interactive benchmark plates for every published Water model.", bench)
+    page("benchmarks", "Benchmarks | Water", "KL, size, and speed for published Water packs.", bench, BENCH_STYLE)
 
 
 if __name__ == "__main__":

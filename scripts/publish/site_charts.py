@@ -16,10 +16,11 @@ def fit_plate(orig_gb: float, water_gb: float, gpu_tok_s: float, mac_tok_s: floa
     y_16 = y_base - 16.0 * scale
     water_h = water_gb * scale
     y_water = y_base - water_h
+    ratio = orig_gb / water_gb
     return f"""<figure class="fit-plate" aria-label="Muse Glimmer 30B memory comparison: {orig_gb:.0f} GB BF16 exceeds 24 GB and 16 GB limits; Water 3.0b at {water_gb:.1f} GB fits inside both.">
     <div class="fit-plate-head">
         <span>MUSE GLIMMER 30B</span>
-        <span>MEMORY FIT</span>
+        <span>{ratio:.1f}x smaller</span>
     </div>
     <div class="fit-plate-stage">
         <svg class="chart-svg" viewBox="0 0 380 236" role="img" aria-hidden="true">
@@ -41,17 +42,17 @@ def fit_plate(orig_gb: float, water_gb: float, gpu_tok_s: float, mac_tok_s: floa
             <line x1="152" y1="{y_water:.1f}" x2="164" y2="{y_water:.1f}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
             <rect x="164" y="{y_water:.1f}" width="84" height="{water_h:.1f}" fill="currentColor"/>
             <text x="206" y="{y_water - 8:.1f}" text-anchor="middle" class="svg-val">{water_gb:.1f} GB</text>
-            <text x="206" y="229" text-anchor="middle" class="svg-tick">WATER 3.0b</text>
+            <text x="206" y="229" text-anchor="middle" class="svg-tick">Water 3-bit</text>
         </svg>
     </div>
     <div class="fit-plate-foot">
         <div class="fit-stat">
             <strong>{gpu_tok_s:.0f} tok/s</strong>
-            <span>RTX 3090, DFlash-2</span>
+            <span>RTX 3090, drafted</span>
         </div>
         <div class="fit-stat">
             <strong>{mac_tok_s:.0f} tok/s</strong>
-            <span>M5 16 GB, edit</span>
+            <span>MacBook Air 16 GB</span>
         </div>
     </div>
 </figure>"""

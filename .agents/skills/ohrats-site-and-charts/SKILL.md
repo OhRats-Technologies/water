@@ -18,8 +18,9 @@ Never invent custom nav/header CSS classes when `ohrats.css` already provides `.
 
 1. **Landing page (`/`): one calm screen (WakeBar standard).**
    - Full-viewport hero only (`min-height: calc(100svh - 4rem)`). Do not stack extra scroll bands, benchmark tables, or command blocks below the fold.
-   - Left column: short headline, one-line lede, one primary button, one copyable install command, one tiny mono platform line.
+   - Left column: short dual-color headline (`Main phrase <span class="muted">secondary phrase.</span>`, matching RC/OhRats `v1/landing.css`), one-line lede, one primary button, one copyable install command, one tiny mono platform line (`Open source / Linux (NVIDIA) / macOS (Apple silicon)` — only list backends that actually exist in `water/targets/`).
    - Right column: one calm framed visual (`fit_plate`), never a wall of KPI rows or text tables.
+   - Never narrate internal plumbing in user-facing copy (e.g. `"generated from raw JSON results"`, `"pure inline SVG"`, `"measured on the prior..."`). Show the result; link raw data quietly in the sidebar.
 2. **Header.**
    - Left: logo + at most two numbered links (`01 Benchmarks`, `02 Blog`).
    - Right: theme toggle, GitHub icon, official monochrome Hugging Face icon (from `hf_icon.html`), and one top-right `.or-button` CTA (`Paper`, not `Benchmarks` or a duplicate link).
