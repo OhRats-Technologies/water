@@ -2,7 +2,7 @@
  "model": "Qwen4-35B-A3B",
  "text": "20 pieces of 2048 tokens, the second half of each: 12 spread evenly over WikiText-2 test, 4 over the Python 3.12 standard library, 4 over Python's documentation topics. 1,023 predictions a piece. Chosen before any score was seen.",
  "method": "packed weights decoded and run in the original's transformers code in BF16. Sizes without the n-gram table. Unsloth tensors at 8 bits or more are left original. The standard error is over pieces.",
- "packing": "m1.5d4.0, m2.0d4.0, m3.0d4.0: pair-level per-survivor error feedback (scripts/pack/with_feedback.py, ridge 0.01, 608 texts of 512 tokens written by Qwen3.5 4B in chat mode, word table at 4 bits)",
+ "packing": "m1.5d4.0, m2.0d4.0, m3.0d4.0, m4.0d4.0: pair-level per-survivor error feedback (scripts/pack/with_feedback.py, ridge 0.01, 608 texts of 512 tokens written by Qwen3.5 4B in chat mode, word table at 4 bits)",
  "packs": {
   "m2.0d4.0": {
    "gb": 10.172,
@@ -240,6 +240,24 @@
     "kl": 0.514,
     "kl_standard_error": 0.0442,
     "top1": 81.6
+   }
+  },
+  "m4.0d4.0": {
+   "gb": 18.22,
+   "WikiText-2": {
+    "kl": 0.0749,
+    "kl_standard_error": 0.0034,
+    "top1": 87.91
+   },
+   "code": {
+    "kl": 0.0725,
+    "kl_standard_error": 0.0208,
+    "top1": 94.65
+   },
+   "documentation": {
+    "kl": 0.1154,
+    "kl_standard_error": 0.0177,
+    "top1": 92.03
    }
   }
  },
