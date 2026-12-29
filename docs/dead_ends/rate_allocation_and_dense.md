@@ -372,3 +372,14 @@ Cause: (a) calibration-Hessian `tr(D_2)/K` over-credits feedback on wide/correla
 `down_proj` `0.0888` vs `0.171-0.173` on `q/k/v/gate/up`) due to finite-sample rank effects (`K > T`) and
 calibration-to-held-out correlation shift, starving `o_proj` (`-0.46b`) and `down_proj` (`-0.25b`); (b) at `K >= 4096`,
 RHT concentrates row norms tightly enough that single-pass `best_row_scale` leaves negligible scale lag.
+
+
+## 99. MAD-Huber activation clipping before `X^T X` Hessian accumulation in `with_feedback.py`
+
+- **Hypothesis:** Clipping extreme per-channel activation spikes (`med +/- k * 1.4826 * MAD`) before accumulating `H = X^T X` in `scripts/pack/with_feedback.py` might stabilize the Cholesky/LDL error-feedback preconditioner against rare outlier tokens (analogous to robust covariance estimation under impulsive noise).
+- **Result (2026-12-29, `Qwen/Qwen3.5-4B` `4.0b`, `3.004 GB`, held-out WikiText-2 `2,046` tokens, `ridge=0.01`, `length=512`, `batch=4`):**
+  - `old` (published pre-feedback): `KL 0.03736 +/- 0.00571`, `Top-1 90.96%`
+  - `raw` (unclipped `X^T X`): **`KL 0.03366 +/- 0.00302`**, **`Top-1 91.64%`** (`-9.9%` KL vs published)
+  - `huber5` (`k = 5.0` MAD clip): `KL 0.05706 +/- 0.01122`, `Top-1 90.86%` (`+69.5%` worse KL than `raw`)
+  - `huber3` (`k = 3.0` MAD clip): `KL 0.05679 +/- 0.01129`, `Top-1 91.01%` (`+68.7%` worse KL than `raw`)
+- **Decision:** Rejected. In LLMs, large activation spikes (attention sinks and high-leverage outlier channels) are real signal rather than impulse noise; clipping them blinds the error-feedback preconditioner to the directions that matter most. Keep raw unclipped `X^T X`.
