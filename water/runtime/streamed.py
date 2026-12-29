@@ -31,8 +31,14 @@ class Checkpoint:
 
     def __init__(self, folder: str) -> None:
         self.folder = folder
-        with open(os.path.join(folder, "model.safetensors.index.json"), encoding="utf-8") as f:
-            self.files = json.load(f)["weight_map"]
+        idx_path = os.path.join(folder, "model.safetensors.index.json")
+        if os.path.isfile(idx_path):
+            with open(idx_path, encoding="utf-8") as f:
+                self.files = json.load(f)["weight_map"]
+        else:
+            single = os.path.join(folder, "model.safetensors")
+            with safe_open(single, "pt") as f:
+                self.files = {k: "model.safetensors" for k in f.keys()}
 
     def entry(self, name: str) -> Tuple[str, int, dict]:
         """As `HubTensors.entry`, for a file."""
