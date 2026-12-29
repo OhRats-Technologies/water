@@ -500,7 +500,7 @@ class DFlash2DraftModel(nn.Module):
         self._g_cpu_embed = bool(getattr(embed_fn, "_is_cpu_embed", False))
         self._g_embed_fn = embed_fn if self._g_cpu_embed else None
         if self._g_cpu_embed:
-            emb_dim = int(getattr(embed_fn, "_emb_dim", self.hidden_size))
+            emb_dim = int(getattr(embed_fn, "_emb_dim", None) or self.norm.weight.shape[0])
             self._g_tok_ids_cpu = torch.full((1, B_sz), self.mask_token_id, dtype=torch.long)
             self._g_emb_buf = torch.empty((1, B_sz, emb_dim), device=device, dtype=dtype)
         else:

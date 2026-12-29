@@ -179,7 +179,7 @@ def main() -> None:
     dev = torch.device("cuda")
     get_universal_codebooks(dev)
     lut_gpu = _MXFP4_LUT.to(dev)
-    cfg = NemoChonkConfig.from_dir(args.model_dir)
+    cfg = NemoChonkConfig.from_params(os.path.join(args.model_dir, "params.json"))
     chunks = _load_chunks(os.path.join(args.model_dir, "tekken.json"), args.text, args.n_chunks, args.length)
     B, T = chunks.shape
     H = cfg.dim
@@ -214,7 +214,7 @@ def main() -> None:
             wr.add_dense(key, list(w.shape), packed)
 
     # Compile NemoChonk CUDA kernels for the exact streaming forward pass
-    k = file_kernels("nemochonk.cu", ("wide_init", "wide_step", "clamped_relu2", "conv_prompt", "householder_step", "gate_norm", "choose_experts", "weighted_sum_norm"))
+    k = file_kernels("nemochonk", ("wide_init", "wide_step", "clamped_relu2", "conv_prompt", "householder_step", "gate_norm", "choose_experts", "weighted_sum_norm"))
 
     def run(fn, grid, block, ka, rows=1):
         launch(fn, (grid, rows, 1), (block, 1, 1), ka)

@@ -18,6 +18,7 @@ import os
 import queue
 import threading
 import time
+import traceback
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -275,13 +276,21 @@ class WaterContinuousScheduler:
                         self._in_flight = len(batch_init)
                         run_single = False
 
-            if run_single and req is not None:
-                self._execute_single(req)
-            elif batch_init:
-                self._execute_batch(batch_init)
-
-            with self._cond:
-                self._in_flight = 0
+            try:
+                if run_single and req is not None:
+                    self._execute_single(req)
+                elif batch_init:
+                    self._execute_batch(batch_init)
+            except Exception:
+                traceback.print_exc()
+                self._clear_idle()
+                try:
+                    self.engine.release_request_memory()
+                except Exception:
+                    pass
+            finally:
+                with self._cond:
+                    self._in_flight = 0
 
     def _execute_single(self, req: _ScheduledRequest) -> None:
         """One request on the engine's session."""
@@ -329,6 +338,15 @@ class WaterContinuousScheduler:
         slot.seq_len = best_len
         return slot
 
+    def _clear_idle(self) -> None:
+        """Release all idle session slots to reclaim VRAM after an error or OOM."""
+        while self._idle:
+            _, slot = self._idle.pop()
+            try:
+                slot.release()
+            except Exception:
+                pass
+
     def _retire(self, act: "_ActiveSlot") -> None:
         """Keep a finished slot for the conversation's next turn, or free it."""
         if self.session_slots and len(act.ids) == act.slot.seq_len:
@@ -367,13 +385,17 @@ class WaterContinuousScheduler:
 
         suffix = req.prompt_ids[use_shared:]
         last_logits = None
-        for s_pos in range(0, len(suffix), PREFILL_CHUNK):
-            if req.is_cancelled:
-                slot.release()
-                return None
-            e_pos = min(len(suffix), s_pos + PREFILL_CHUNK)
-            shared = shared_prefix_cache if slot.shared_len > 0 else None
-            last_logits = eng.runner.forward_slots(suffix[s_pos:e_pos], [slot], [e_pos - s_pos], shared)[0]
+        try:
+            for s_pos in range(0, len(suffix), PREFILL_CHUNK):
+                if req.is_cancelled:
+                    slot.release()
+                    return None
+                e_pos = min(len(suffix), s_pos + PREFILL_CHUNK)
+                shared = shared_prefix_cache if slot.shared_len > 0 else None
+                last_logits = eng.runner.forward_slots(suffix[s_pos:e_pos], [slot], [e_pos - s_pos], shared)[0]
+        except Exception:
+            slot.release()
+            raise
 
         sp = req.sampling
         rng = None if sp.is_greedy else make_generator(dev, sp.seed)
@@ -427,6 +449,7 @@ class WaterContinuousScheduler:
         shared_ids: List[int] = []
 
         kv = eng.runner.kv
+        uninitialized: List[_ScheduledRequest] = list(batch_init)
         with eng.lock:
             try:
                 t_sh0 = time.perf_counter()
@@ -444,7 +467,8 @@ class WaterContinuousScheduler:
                             shared_prefix_cache = kv.predecode_full_layers(eff_len)
                 t_shared_ms = (time.perf_counter() - t_sh0) * 1000.0
 
-                for r in batch_init:
+                while uninitialized:
+                    r = uninitialized.pop(0)
                     if r.is_cancelled:
                         r.out_q.put(_SENTINEL_DONE)
                         continue
@@ -541,6 +565,14 @@ class WaterContinuousScheduler:
                     active = survivors
                     with self._cond:
                         self._in_flight = len(active)
+            except Exception as exc:
+                traceback.print_exc()
+                self._clear_idle()
+                for r in uninitialized:
+                    r.out_q.put(exc)
+                    r.out_q.put(_SENTINEL_DONE)
+                for act in active:
+                    act.req.out_q.put(exc)
             finally:
                 for act in active:
                     try:

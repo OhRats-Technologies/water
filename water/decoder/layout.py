@@ -105,6 +105,8 @@ class Embedding:
         self.module, self.device, self.dtype = module, device, dtype
         self.packed = isinstance(module, PackedEmbedding)
         self.in_host_memory = (module.words if self.packed else module.weight).device.type == "cpu" and device.type != "cpu"
+        self._is_cpu_embed = self.in_host_memory
+        self._emb_dim = int(module.embedding_dim)
         self.norm = getattr(module, "embed_norm", None)
         if self.in_host_memory and self.norm is None and type(module) not in (nn.Embedding, PackedEmbedding):
             raise UnsupportedArchitecture(f"{type(module).__name__} cannot stay in host memory")
