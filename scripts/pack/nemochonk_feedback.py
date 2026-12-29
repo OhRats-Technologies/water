@@ -214,10 +214,14 @@ def main() -> None:
             wr.add_dense(key, list(w.shape), packed)
 
     # Compile NemoChonk CUDA kernels for the exact streaming forward pass
-    k = file_kernels("nemochonk", ("wide_init", "wide_step", "clamped_relu2", "conv_prompt", "householder_step", "gate_norm", "choose_experts", "weighted_sum_norm"))
+    k = {
+        **file_kernels("wide", dev),
+        **file_kernels("householder", dev),
+        **file_kernels("latent_experts", dev),
+    }
 
     def run(fn, grid, block, ka, rows=1):
-        launch(fn, (grid, rows, 1), (block, 1, 1), ka)
+        launch(fn, grid, block, list(ka), dev, rows=rows)
 
     # Initial wide residual states stored on host RAM to keep VRAM low
     emb_cpu = get_t("tok_embeddings.weight", torch.bfloat16, to_dev=False)
