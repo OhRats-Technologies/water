@@ -320,8 +320,8 @@ def main() -> None:
             w1_3d = torch.stack([dequant_mxfp4_gpu(get_t(f"{p}.experts.{ei}.w1.weight"), get_t(f"{p}.experts.{ei}.w1.weight_scale"), lut_gpu).to(torch.bfloat16) for ei in range(E)], dim=0)
             w2_3d = torch.stack([dequant_mxfp4_gpu(get_t(f"{p}.experts.{ei}.w2.weight"), get_t(f"{p}.experts.{ei}.w2.weight_scale"), lut_gpu).to(torch.bfloat16) for ei in range(E)], dim=0)
             h_routed_in, h_xf, h_sh_w2, h_lat = None, None, None, None
-            h_e1 = torch.zeros((E, cfg.moe_latent_dim, cfg.moe_latent_dim), device="cpu", dtype=torch.float32)
-            h_e2 = torch.zeros((E, w2_3d.shape[2], w2_3d.shape[2]), device="cpu", dtype=torch.float32)
+            h_e1 = torch.zeros((E, cfg.moe_latent_dim, cfg.moe_latent_dim), device=dev, dtype=torch.float32)
+            he_chunks: List[List[torch.Tensor]] = [[] for _ in range(E)]
             e_cnt = torch.zeros(E, dtype=torch.long)
 
         h_x, h_wo = None, None
@@ -383,10 +383,11 @@ def main() -> None:
                         continue
                     idx_p = perm[off : off + cnt]
                     di = down_in[tok_base[idx_p]]
-                    h_e1[ei] += (di.float().T @ di.float()).cpu()
+                    df = di.float()
+                    h_e1[ei].addmm_(df.T, df)
                     he = F.linear(di, w1_3d[ei])
                     run(k["clamped_relu2"], (he.numel() + 255) // 256, 256, (he, he.numel()))
-                    h_e2[ei] += (he.float().T @ he.float()).cpu()
+                    he_chunks[ei].append(he.cpu())
                     p_out[idx_p] = F.linear(he, w2_3d[ei])
                     e_cnt[ei] += cnt
                     off += cnt
@@ -413,6 +414,16 @@ def main() -> None:
             pack_dense_key(f"{p}.routed_expert_up_proj.weight", up_w, h_lat / (B * T))
             pack_dense_key(f"{p}.shared_experts.w1.weight", sh_w1, h_xf / (B * T))
             pack_dense_key(f"{p}.shared_experts.w2.weight", sh_w2, h_sh_w2 / (B * T))
+            # Compute h_e2 in one GPU matmul per expert (eliminates 98k x 64MB PCIe transfers)
+            h_e2 = torch.zeros((E, w2_3d.shape[2], w2_3d.shape[2]), device="cpu", dtype=torch.float32)
+            for ei in range(E):
+                if he_chunks[ei]:
+                    h_all = torch.cat(he_chunks[ei], dim=0).to(dev, dtype=torch.float32)
+                    h_e2[ei] = (h_all.T @ h_all).cpu()
+                    del h_all
+                    he_chunks[ei].clear()
+            del he_chunks
+            h_e1 = h_e1.cpu()
             # Normalize per-expert Hessians (fallback to mean over active experts for any unseen expert)
             mean_e1 = h_e1.sum(0) / max(1, int(e_cnt.sum()))
             mean_e2 = h_e2.sum(0) / max(1, int(e_cnt.sum()))
