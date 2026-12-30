@@ -136,7 +136,9 @@ def main() -> None:
             if w.ndim == 2 and not EXCLUDE_RE.search(name) and w.shape[0] % 32 == 0 and w.shape[1] % 64 == 0:
                 h_mat = hessians.get(name)
                 col_rms = h_mat.diagonal().clamp_min(1e-12).sqrt().cpu().numpy() if h_mat is not None else None
-                packed = pack_tensor_trellis2d(w.to(dev), rate, dev, col_rms=col_rms, second_moment=h_mat, ridge=args.ridge)
+                # Skip FP64 Cholesky on >16k-wide fc.weight (8.25 GiB in FP64); keep exact col_rms
+                h_fb = h_mat if (h_mat is not None and h_mat.shape[0] <= 16384) else None
+                packed = pack_tensor_trellis2d(w.to(dev), rate, dev, col_rms=col_rms, second_moment=h_fb, ridge=args.ridge)
                 kmap = {}
                 for pk, pv in packed.items():
                     full = f"{name}.{pk}"
